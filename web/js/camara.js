@@ -119,6 +119,8 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
   let cuadros = { miniatura: null, poster: null };
   let presionado = false;
   let cerrada = false;
+  let terminando = false; // ya se tomó la foto o terminó el video: no tomar otra encima
+  let cambiando = false; // se está cambiando de cámara: no pedir otra a la vez
 
   const apagar = () => {
     clearTimeout(temporizadorVideo);
@@ -172,7 +174,9 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
     const ancho = vista.videoWidth;
     const alto = vista.videoHeight;
     // Al arrancar, algunas cámaras dan unos cuadros vacíos o diminutos: así no se envía una foto en blanco
+    if (terminando) return;
     if (!lista()) return aviso('La cámara todavía está abriendo. Intenta otra vez.');
+    terminando = true;
     const lienzo = document.createElement('canvas');
     lienzo.width = ancho;
     lienzo.height = alto;
@@ -181,7 +185,10 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
     vibrar(15);
     lienzo.toBlob(
       (blob) => {
-        if (!blob) return aviso('No se pudo tomar la foto.');
+        if (!blob) {
+          terminando = false;
+          return aviso('No se pudo tomar la foto.');
+        }
         const archivo = new File([blob], `Foto_${Date.now()}.jpg`, { type: 'image/jpeg' });
         setTimeout(() => {
           cerrar();
@@ -196,6 +203,7 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
   /* ---------- Video ---------- */
   const formato = formatoVideo();
   const empezarVideo = () => {
+    if (terminando || cambiando) return;
     if (!lista()) return aviso('La cámara todavía está abriendo. Intenta otra vez.');
     if (!formato || !window.MediaRecorder) {
       aviso('Este navegador no puede grabar videos aquí. Se tomó una foto.');
@@ -247,6 +255,7 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
       aviso('Mantén presionado un poquito más para grabar un video.');
       return;
     }
+    terminando = true;
     cerrar();
     alVideo({
       blob,
@@ -262,7 +271,7 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
 
   /* ---------- El botón: tocar = foto · mantener = video ---------- */
   disparador.addEventListener('pointerdown', (e) => {
-    if (e.button > 0 || grabadora) return;
+    if (e.button > 0 || grabadora || terminando || cambiando) return;
     e.preventDefault();
     disparador.setPointerCapture?.(e.pointerId);
     presionado = true;
@@ -294,7 +303,8 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
       cerrar();
       return alGaleria?.();
     }
-    if (e.target.closest('[data-voltear]') && !grabadora) {
+    if (e.target.closest('[data-voltear]') && !grabadora && !cambiando) {
+      cambiando = true;
       modo = modo === 'environment' ? 'user' : 'environment';
       flujo?.getTracks().forEach((t) => t.stop());
       try {
@@ -303,6 +313,8 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
         mostrarFlujo();
       } catch {
         aviso('No se pudo cambiar de cámara.');
+      } finally {
+        cambiando = false;
       }
     }
   });

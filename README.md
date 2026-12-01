@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 7:15 p. m., hora de Colombia) · versión v1.14:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Lo nuevo de la v1.13: **el ícono de la app es la foto de ustedes con un corazón ❤️**, la **cámara propia de la app** (tocar = foto, mantener = **video** de hasta 1 minuto), **fotos en HD**, el **visor de fotos arreglado** (siempre se ven enteras) y **la foto de los dos como perfil**. ⚠️ **Falta que JX haga 2 cosas en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso **los videos no se envían**) y ejecutar `supabase/04_nombres.sql` (los nombres "Mi Esposita🥰💞" y "Mi Esposito🥰💞"). Ver [Novedades](#novedades).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 9:45 p. m., hora de Colombia) · versión v1.15:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app** (tocar = foto, mantener = video de hasta 1 minuto), notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos), y **la foto de ustedes** como ícono de la app, logo de todas las pantallas y foto de perfil. ⚠️ **Falta que JX haga 2 cosas en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso **los videos no se envían**) y ejecutar `supabase/04_nombres.sql` (los nombres "Mi Esposita🥰💞" y "Mi Esposito🥰💞"). Ver [Novedades](#novedades).
 
 ---
 
@@ -364,6 +364,11 @@ Desde la v1.13 el ícono es **la foto de los dos con un corazón ❤️** (las c
 ## Novedades
 
 Numeración: **v1.0, v1.1, v1.2 … hasta v1.50; después v2.0**. Las primeras versiones tenían otro número; aquí van con los dos.
+
+**v1.15 · martes 1 de diciembre de 2026, 9:45 p. m. — Revisión final de la cámara**
+- Arreglado: si se tocaba el corazón de la cámara dos veces muy rápido, se podían tomar **dos fotos** y abrir dos vistas previas. Ahora se toma una sola.
+- Arreglado: si se tocaba "cambiar de cámara" dos veces seguidas, podía quedar **una cámara encendida por detrás** (gasta batería y deja la luz prendida). Ahora cambia de a una vez, y mientras cambia no se puede disparar.
+- Revisión de todo lo publicado: los 39 archivos de la app responden bien, y la seguridad de la página deja usar la cámara, el micrófono y los videos (y nada más).
 
 **v1.14 · martes 1 de diciembre de 2026, 7:15 p. m. — La foto de los dos en todas partes**
 - El logo "EJ" (el corazón blanco con las letras) se cambió por **la foto de los dos** en **todas** las pantallas donde salía: la de carga (la que late al abrir la app), la de entrada ("¿Quién eres?"), la de "Casi listo" y la página de error 404. También la **pestaña del navegador** en el computador.
