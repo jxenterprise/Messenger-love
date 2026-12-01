@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:55 p. m., hora de Colombia) · versión v1.13:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Lo nuevo de la v1.13: **el ícono de la app es la foto de ustedes con un corazón ❤️**, la **cámara propia de la app** (tocar = foto, mantener = **video** de hasta 1 minuto), **fotos en HD**, el **visor de fotos arreglado** (siempre se ven enteras) y **la foto de los dos como perfil**. ⚠️ **Falta que JX haga 2 cosas en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso **los videos no se envían**) y ejecutar `supabase/04_nombres.sql` (los nombres "Mi Esposita🥰💞" y "Mi Esposito🥰💞"). Ver [Novedades](#novedades).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 7:15 p. m., hora de Colombia) · versión v1.14:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Lo nuevo de la v1.13: **el ícono de la app es la foto de ustedes con un corazón ❤️**, la **cámara propia de la app** (tocar = foto, mantener = **video** de hasta 1 minuto), **fotos en HD**, el **visor de fotos arreglado** (siempre se ven enteras) y **la foto de los dos como perfil**. ⚠️ **Falta que JX haga 2 cosas en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso **los videos no se envían**) y ejecutar `supabase/04_nombres.sql` (los nombres "Mi Esposita🥰💞" y "Mi Esposito🥰💞"). Ver [Novedades](#novedades).
 
 ---
 
@@ -364,6 +364,13 @@ Desde la v1.13 el ícono es **la foto de los dos con un corazón ❤️** (las c
 ## Novedades
 
 Numeración: **v1.0, v1.1, v1.2 … hasta v1.50; después v2.0**. Las primeras versiones tenían otro número; aquí van con los dos.
+
+**v1.14 · martes 1 de diciembre de 2026, 7:15 p. m. — La foto de los dos en todas partes**
+- El logo "EJ" (el corazón blanco con las letras) se cambió por **la foto de los dos** en **todas** las pantallas donde salía: la de carga (la que late al abrir la app), la de entrada ("¿Quién eres?"), la de "Casi listo" y la página de error 404. También la **pestaña del navegador** en el computador.
+- **Al instalar la app** ya salía la foto desde la v1.13: el aviso de instalar de Android, la pantalla de bienvenida al abrirla y el ícono en el celular usan el ícono nuevo; en el iPhone, "Agregar a pantalla de inicio" muestra la foto.
+- Archivos nuevos: `web/img/Juntos/Logo_Estrellita_y_Jampier.webp` (el logo, 12 KB) y `web/img/favicon-pareja-48.png` (la pestaña). Se borraron `favicon.svg` y `favicon-48.png`. Los arma el mismo `npm run iconos`.
+- **Cámara más firme:** si al abrirla la cámara está ocupada (se acaba de cerrar u otra app la soltó hace un instante), la app reintenta sola unas veces antes de rendirse; si la imagen se corta mientras está abierta (entra una llamada, por ejemplo), la vuelve a pedir; y no deja tomar una foto hasta que llegue imagen de verdad (así nunca se envía una foto en blanco).
+- Lo único que sigue siendo dibujo es el iconito blanco pequeño de las notificaciones de Android (tiene que ser una silueta de un solo color: Android no deja poner fotos ahí).
 
 **v1.13 · martes 1 de diciembre de 2026, 6:55 p. m. — Cámara con videos, fotos HD e ícono con su foto**
 - **Ícono nuevo:** la foto de los dos, recortada a sus caras, con un corazón ❤️ en el pecho. Hay versión para Android (se adapta a la forma del celular), iPhone y computador. Ver [El ícono de la app](#el-ícono-de-la-app-en-los-celulares) para que aparezca en los celulares que ya la tienen.

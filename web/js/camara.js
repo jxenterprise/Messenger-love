@@ -35,7 +35,7 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
   let flujo = null;
   let conAudio = true;
 
-  const pedirFlujo = async () => {
+  const pedirUnaVez = async () => {
     const video = { facingMode: { ideal: modo }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
     try {
       return await navigator.mediaDevices.getUserMedia({ video, audio: { echoCancellation: true, noiseSuppression: true } });
@@ -47,6 +47,21 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
         return soloVideo;
       }
       throw error;
+    }
+  };
+
+  // Si la cámara está ocupada (se acaba de cerrar, o otra app la soltó hace
+  // un instante), el navegador dice "Could not start video source"
+  // (NotReadableError). Se reintenta unas veces antes de rendirse.
+  const pedirFlujo = async () => {
+    for (let intento = 1; ; intento++) {
+      try {
+        return await pedirUnaVez();
+      } catch (error) {
+        const ocupada = error?.name === 'NotReadableError' || error?.name === 'AbortError' || error?.name === 'TrackStartError';
+        if (!ocupada || intento >= 4) throw error;
+        await new Promise((r) => setTimeout(r, 450 * intento));
+      }
     }
   };
 
@@ -120,18 +135,44 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
     apagar();
   });
 
+  let reintentos = 0;
   const mostrarFlujo = () => {
     vista.srcObject = flujo;
     capa.classList.toggle('espejo', modo === 'user'); // la de adelante se ve como un espejo
     vista.play().catch(() => {});
+    // Si la imagen se corta sola (entró una llamada, otra app tomó la cámara
+    // o la cámara arrancó mal), se vuelve a pedir en silencio, hasta 2 veces.
+    const pista = flujo?.getVideoTracks()[0];
+    if (pista) pista.onended = () => recuperar();
   };
+  async function recuperar() {
+    if (cerrada) return;
+    if (grabadora) return detenerVideo(); // lo grabado hasta ahí se conserva
+    if (reintentos >= 2) {
+      aviso('La cámara se detuvo. Ciérrala y vuelve a abrirla.');
+      return;
+    }
+    reintentos += 1;
+    flujo?.getTracks().forEach((t) => t.stop());
+    try {
+      flujo = await pedirFlujo();
+      if (cerrada) return flujo.getTracks().forEach((t) => t.stop());
+      mostrarFlujo();
+    } catch {
+      aviso('No se pudo volver a abrir la cámara.');
+    }
+  }
   mostrarFlujo();
+
+  /** ¿Ya llega imagen de verdad? */
+  const lista = () => vista.videoWidth >= 16 && vista.videoHeight >= 16;
 
   /* ---------- Foto ---------- */
   const tomarFoto = () => {
     const ancho = vista.videoWidth;
     const alto = vista.videoHeight;
-    if (!ancho || !alto) return aviso('La cámara todavía está abriendo. Intenta otra vez.');
+    // Al arrancar, algunas cámaras dan unos cuadros vacíos o diminutos: así no se envía una foto en blanco
+    if (!lista()) return aviso('La cámara todavía está abriendo. Intenta otra vez.');
     const lienzo = document.createElement('canvas');
     lienzo.width = ancho;
     lienzo.height = alto;
@@ -155,6 +196,7 @@ export async function abrirCamara({ alFoto, alVideo, alGaleria }) {
   /* ---------- Video ---------- */
   const formato = formatoVideo();
   const empezarVideo = () => {
+    if (!lista()) return aviso('La cámara todavía está abriendo. Intenta otra vez.');
     if (!formato || !window.MediaRecorder) {
       aviso('Este navegador no puede grabar videos aquí. Se tomó una foto.');
       return tomarFoto();

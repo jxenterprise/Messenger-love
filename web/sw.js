@@ -7,7 +7,7 @@
    ✏️ Cada vez que cambies archivos de la app, sube el número de VERSION:
       así todos los celulares reciben la versión nueva.
    ========================================================================== */
-const VERSION = 'eyj-v1.13';
+const VERSION = 'eyj-v1.14';
 const CACHE_APP = `${VERSION}-app`;
 const CACHE_MEDIA = 'eyj-media-v1';
 const MAX_FOTOS = 400;
@@ -37,7 +37,8 @@ const ARCHIVOS_APP = [
   'fonts/nunito-variable.woff2',
   'fonts/nunito-variable-italica.woff2',
   'fonts/dancing-script-variable.woff2',
-  'img/favicon.svg',
+  'img/favicon-pareja-48.png',
+  'img/Juntos/Logo_Estrellita_y_Jampier.webp',
   'img/icono-pareja-192.png',
   'img/Juntos/Perfil_Estrellita_y_Jampier.webp',
   'img/badge-96.png',

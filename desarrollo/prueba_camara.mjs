@@ -30,6 +30,27 @@ const entrar = async (p, persona = 'jampier') => {
   await p.waitForTimeout(1200);
 };
 
+/**
+ * Abre la cámara de la app y espera imagen de verdad. En este computador, si
+ * otro Edge de prueba se acaba de cerrar, la cámara SIMULADA a veces todavía
+ * no está libre ("Requested device not found"): se espera y se reintenta.
+ * (En un celular la cámara no desaparece así; igual la app reintenta sola y,
+ * si no puede, abre la cámara normal del celular.)
+ */
+async function abrirCamaraPrueba(p) {
+  for (let intento = 1; intento <= 3; intento++) {
+    await p.click('#boton-camara');
+    const lista = await p
+      .waitForFunction(() => document.querySelector('.camara-vista')?.videoWidth >= 16, null, { timeout: 12000 })
+      .then(() => true)
+      .catch(() => false);
+    if (lista) return true;
+    if (await p.isVisible('.camara [data-cerrar]')) await p.click('.camara [data-cerrar]');
+    await p.waitForTimeout(3000);
+  }
+  return false;
+}
+
 /** Mantiene presionado el disparador como un dedo (o el mouse) durante ms. */
 const mantener = async (p, selector, ms) => {
   const caja = await p.locator(selector).boundingBox();
@@ -56,6 +77,11 @@ try {
   const apple = html.match(/rel="apple-touch-icon" href="([^"]+)"/)?.[1];
   const ap = apple ? medidasPng(readFileSync(aqui(`../web/${apple}`))) : null;
   ok(apple?.includes('pareja') && ap?.ancho === 180, `iPhone: ${apple} de 180 px`);
+  // El logo "EJ" viejo ya no sale en ninguna parte: en todas está la foto de los dos
+  const paginas = ['index.html', '404.html', 'papelera/index.html'].map((r) => readFileSync(aqui(`../web/${r}`), 'utf8'));
+  ok(paginas.every((t) => !t.includes('favicon.svg')), 'el logo "EJ" viejo ya no aparece en ninguna página');
+  ok((html.match(/Logo_Estrellita_y_Jampier\.webp/g) || []).length === 3, 'la pantalla de carga, la de entrada y "Casi listo" usan la foto de los dos');
+  ok(paginas.every((t) => t.includes('favicon-pareja-48.png')), 'la pestaña del navegador también muestra la foto');
 
   /* =============== 2) Cámara: foto ================ */
   console.log('2) La cámara de la app: tocar = foto');
@@ -63,15 +89,21 @@ try {
   await contexto.grantPermissions(['camera', 'microphone'], { origin: web.url.replace(/\/$/, '') });
   let p = await contexto.newPage();
   let errores = vigilarConsola(p);
+  await p.goto(web.url, { waitUntil: 'networkidle' });
+  await p.waitForSelector('#pantalla-entrada:not([hidden])');
+  const logo = await p.evaluate(() => {
+    const img = document.querySelector('#pantalla-entrada .logo');
+    return { src: img.currentSrc || img.src, ancho: img.naturalWidth };
+  });
+  ok(logo.src.includes('Logo_Estrellita_y_Jampier') && logo.ancho > 0, 'la pantalla de entrada muestra la foto de los dos (y carga)');
+  await p.screenshot({ path: `${capturas}camara-00-entrada-con-foto.png` });
   await entrar(p);
 
   const avatar = await p.evaluate(() => document.querySelector('#avatar-pareja img, .cabecera .avatar img')?.src || '');
   ok(avatar.includes('Perfil_Estrellita_y_Jampier'), 'sin foto propia, el perfil muestra la foto de los dos');
 
   ok(await p.isVisible('#boton-camara'), 'está el botón de la cámara');
-  await p.click('#boton-camara');
-  await p.waitForSelector('.camara', { timeout: 8000 });
-  await p.waitForFunction(() => document.querySelector('.camara-vista')?.videoWidth > 0, null, { timeout: 8000 });
+  ok(await abrirCamaraPrueba(p), 'se abre la cámara de la app (con la cámara simulada)');
   ok(true, 'se abre la cámara de la app y se ve la imagen');
   ok(await p.isVisible('.camara-disparador') && await p.isVisible('[data-voltear]'), 'tiene el botón del corazón y el de cambiar de cámara');
   await p.screenshot({ path: `${capturas}camara-01-abierta.png` });
@@ -92,8 +124,7 @@ try {
 
   /* =============== 3) Cámara: video ================ */
   console.log('3) La cámara de la app: mantener = video');
-  await p.click('#boton-camara');
-  await p.waitForFunction(() => document.querySelector('.camara-vista')?.videoWidth > 0, null, { timeout: 8000 });
+  ok(await abrirCamaraPrueba(p), 'la cámara se vuelve a abrir enseguida (reintenta si estaba ocupada)');
   const caja = await p.locator('.camara-disparador').boundingBox();
   await p.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
   await p.mouse.down();

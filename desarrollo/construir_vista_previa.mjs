@@ -34,8 +34,8 @@ const js = resultado.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // 3) Cuerpo del HTML (sin <head>, el marco de la vista previa lo pone)
 const html = leer('index.html').toString('utf8');
 let cuerpo = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
-const logo = dataUri('img/favicon.svg', 'image/svg+xml');
-cuerpo = cuerpo.replaceAll('src="img/favicon.svg"', `src="${logo}"`);
+const logo = dataUri('img/Juntos/Logo_Estrellita_y_Jampier.webp', 'image/webp');
+cuerpo = cuerpo.replaceAll('src="img/Juntos/Logo_Estrellita_y_Jampier.webp"', `src="${logo}"`);
 
 const activos = {
   foto: dataUri('img/demo/atardecer.webp', 'image/webp'),

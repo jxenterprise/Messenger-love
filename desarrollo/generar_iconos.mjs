@@ -8,6 +8,8 @@
 //       img/icono-pareja-192.png, img/icono-pareja-512.png        (con esquinas redondas)
 //       img/icono-pareja-maskable-192.png, -512.png               (Android recorta la forma)
 //       img/apple-touch-icon-pareja.png (180)                     (iPhone)
+//       img/favicon-pareja-48.png                                 (pestaña del navegador)
+//   · el logo de las pantallas de la app: img/Juntos/Logo_Estrellita_y_Jampier.webp
 //   · la foto de perfil por defecto de los dos: img/Juntos/Perfil_Estrellita_y_Jampier.webp
 //
 //  Los nombres son NUEVOS a propósito: Chrome solo actualiza el ícono de una
@@ -114,10 +116,13 @@ try {
     { archivo: `${IMG}icono-pareja-maskable-192.png`, lado: 192, forma: 'completo' },
     { archivo: `${IMG}apple-touch-icon-pareja.png`, lado: 180, forma: 'completo' },
     { archivo: PERFIL, lado: 512, forma: 'perfil' },
+    // El logo de las pantallas (carga, entrada, 404) y el de la pestaña del navegador
+    { archivo: `${IMG}Juntos/Logo_Estrellita_y_Jampier.webp`, lado: 288, forma: 'redondo', tipo: 'image/webp' },
+    { archivo: `${IMG}favicon-pareja-48.png`, lado: 48, forma: 'redondo', sinCorazon: true },
   ];
   for (const pieza of piezas) {
     const base64 = await p.evaluate(
-      async ({ selfie, corazon, caras, pos, lado, forma }) => {
+      async ({ selfie, corazon, caras, pos, lado, forma, tipoSalida, sinCorazon }) => {
         const foto = new Image();
         foto.src = selfie;
         await foto.decode();
@@ -146,7 +151,7 @@ try {
         }
         x.drawImage(foto, sx, sy, L, L, 0, 0, lado, lado);
 
-        if (forma !== 'perfil') {
+        if (forma !== 'perfil' && !sinCorazon) {
           // Un velo lila muy suave abajo, para que el corazón resalte
           const g = x.createLinearGradient(0, lado * 0.55, 0, lado);
           g.addColorStop(0, 'rgba(121,82,184,0)');
@@ -164,14 +169,14 @@ try {
             x.stroke();
           }
         }
-        const tipo = forma === 'perfil' ? 'image/webp' : 'image/png';
+        const tipo = tipoSalida || (forma === 'perfil' ? 'image/webp' : 'image/png');
         const blob = await new Promise((ok) => c.toBlob(ok, tipo, 0.88));
         const b = new Uint8Array(await blob.arrayBuffer());
         let bin = '';
         for (let j = 0; j < b.length; j += 0x8000) bin += String.fromCharCode(...b.subarray(j, j + 0x8000));
         return btoa(bin);
       },
-      { selfie: dataUrl(SELFIE), corazon: CORAZON, caras: CARAS, pos: CORAZON_POS, lado: pieza.lado, forma: pieza.forma },
+      { selfie: dataUrl(SELFIE), corazon: CORAZON, caras: CARAS, pos: CORAZON_POS, lado: pieza.lado, forma: pieza.forma, tipoSalida: pieza.tipo, sinCorazon: !!pieza.sinCorazon },
     );
     const bytes = Buffer.from(base64, 'base64');
     writeFileSync(pieza.archivo, bytes);
