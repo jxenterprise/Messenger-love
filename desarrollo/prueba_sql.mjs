@@ -229,7 +229,7 @@ ok(pub === 1, 'la tabla mensajes está en tiempo real (una sola vez)');
 
 console.log('9) Fotos y notas de voz (bucket privado)');
 const bucket = (await admin("select public, file_size_limit from storage.buckets where id = 'media'"))[0];
-ok(bucket[0] === false && Number(bucket[1]) === 15728640, "bucket 'media' privado con límite de 15 MB");
+ok(bucket[0] === false && Number(bucket[1]) === 26214400, "bucket 'media' privado con límite de 25 MB (videos)");
 const SUBIR = "insert into storage.objects (bucket_id, name) values ('media', %s)";
 const miFoto = `${A}/${uuid()}.webp`;
 ok((await ja(SUBIR, [miFoto])) === 1, 'subo a mi carpeta');
@@ -472,6 +472,18 @@ ok(
 );
 await ja('select vaciar_chat()');
 ok(Number((await ja('select count(*) from mensajes'))[0][0]) === 0, '"Vaciar todo el chat" también deja la papelera vacía (eso sí borra de verdad)');
+
+console.log('20) Videos (v1.13)');
+const conVideo = await ja(INSERTAR, [uuid(), A, 'video', 'Mira esto 🎥', `${A}/video.mp4`, JSON.stringify({ duracion: 12.4, ancho: 1280, alto: 720 }), null]);
+ok(conVideo.length === 1, 'se puede enviar un video');
+ok(await ja.falla(INSERTAR, [uuid(), A, 'video', 'sin archivo', null, null, null], null, 'mensaje_valido'), 'un video sin archivo no se acepta');
+ok(await ja.falla(INSERTAR, [uuid(), A, 'pelicula', 'x', `${A}/x.mp4`, null, null], null, 'check'), 'un tipo inventado no se acepta');
+ok(await ja.falla(INSERTAR, [uuid(), A, 'video', null, `${B2}/de-ella.mp4`, null, null], null, 'no es tuyo'), 'nadie envía un video de la carpeta del otro');
+const deposito = (await admin("select allowed_mime_types, file_size_limit from storage.buckets where id = 'media'"))[0];
+ok(['video/mp4', 'video/webm', 'video/quicktime'].every((t) => deposito[0].includes(t)), 'el depósito acepta videos MP4, WebM y MOV');
+ok(Number(deposito[1]) === 26214400, 'y archivos de hasta 25 MB');
+await ja('select borrar_mensaje(%s)', [conVideo[0][0]]);
+ok((await est('select media_path from mensajes where id = %s', [conVideo[0][0]]))[0][0] === `${A}/video.mp4`, 'un video eliminado también queda en la papelera');
 
 await db.exec(ESTRUCTURA);
 ok(true, '01_estructura.sql se puede correr otra vez con todo lo nuevo');

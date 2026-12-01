@@ -7,7 +7,7 @@
 --
 --  Qué crea:
 --   1. perfiles            → nombre, foto, "en línea" y preferencia de avisos
---   2. mensajes            → texto, fotos, notas de voz y "Te extraño"
+--   2. mensajes            → texto, fotos, videos, notas de voz y "Te extraño"
 --   3. suscripciones_push  → los celulares que reciben notificaciones
 --   4. Reglas de seguridad (RLS): solo las 2 cuentas ven y escriben,
 --      y nunca puede existir una tercera cuenta.
@@ -62,7 +62,7 @@ create table if not exists public.mensajes (
   -- "restrict": si alguien intenta borrar una cuenta que tiene mensajes, Supabase
   -- lo impide. Así la conversación nunca se pierde por un clic equivocado.
   remitente       uuid not null default auth.uid() references public.perfiles (id) on delete restrict,
-  tipo            text not null default 'texto' check (tipo in ('texto', 'imagen', 'audio', 'te_extrano')),
+  tipo            text not null default 'texto' check (tipo in ('texto', 'imagen', 'audio', 'video', 'te_extrano')),
   contenido       text check (contenido is null or char_length(contenido) <= 5000),
   media_path      text,                              -- ruta en el bucket "media"
   media_meta      jsonb,                             -- ancho/alto/miniatura de la foto, duración/onda del audio
@@ -78,10 +78,28 @@ create table if not exists public.mensajes (
   constraint mensaje_valido check (
     borrado
     or (tipo = 'texto' and contenido is not null and char_length(btrim(contenido)) > 0)
-    or (tipo in ('imagen', 'audio') and media_path is not null)
+    or (tipo in ('imagen', 'audio', 'video') and media_path is not null)
     or (tipo = 'te_extrano')
   )
 );
+
+-- Videos (v1.13): en bases creadas antes, las dos reglas de "tipo" no
+-- conocían los videos. Se reemplazan (sin tocar ningún mensaje).
+do $$
+begin
+  alter table public.mensajes drop constraint if exists mensajes_tipo_check;
+  alter table public.mensajes
+    add constraint mensajes_tipo_check check (tipo in ('texto', 'imagen', 'audio', 'video', 'te_extrano'));
+  alter table public.mensajes drop constraint if exists mensaje_valido;
+  alter table public.mensajes
+    add constraint mensaje_valido check (
+      borrado
+      or (tipo = 'texto' and contenido is not null and char_length(btrim(contenido)) > 0)
+      or (tipo in ('imagen', 'audio', 'video') and media_path is not null)
+      or (tipo = 'te_extrano')
+    );
+end;
+$$;
 
 create index if not exists mensajes_creado_idx      on public.mensajes (creado_en desc);
 create index if not exists mensajes_actualizado_idx on public.mensajes (actualizado_en);
@@ -557,9 +575,10 @@ create policy "pareja: hablar en su canal" on realtime.messages
 -- ============================================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
-  'media', 'media', false, 15728640,  -- 15 MB por archivo
+  'media', 'media', false, 26214400,  -- 25 MB por archivo (videos de hasta 1 minuto)
   array['image/webp', 'image/jpeg', 'image/png', 'image/gif',
-        'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/webm', 'audio/ogg', 'audio/mpeg']
+        'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/webm', 'audio/ogg', 'audio/mpeg',
+        'video/mp4', 'video/webm', 'video/quicktime']
 )
 on conflict (id) do update
   set public = false,

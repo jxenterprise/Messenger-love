@@ -198,7 +198,7 @@ try {
   await pc.click('#boton-emojis');
   await pc.waitForTimeout(300);
   ok(await pc.isVisible('#panel-emojis'), 'panel de emojis en el computador');
-  ok(!(await pc.isVisible('#boton-camara')), 'computador: sin botón de cámara (se usa el de galería)');
+  ok(await pc.isVisible('#boton-camara'), 'computador: está el botón de la cámara (cámara web, v1.13)');
   await pc.screenshot({ path: `${capturas}app-15-pc-emojis.png` });
   await pc.keyboard.press('Escape');
   await pc.click('#boton-menu');

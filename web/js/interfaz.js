@@ -173,11 +173,11 @@ export function hoja(htmlInterior, etiqueta = 'Opciones') {
   return { capa, hojaEl: capa.querySelector('.hoja'), cerrar };
 }
 
-/* ---------- Visor de fotos ---------- */
-async function guardarImagen(url, nombreArchivo) {
+/* ---------- Visor de fotos y videos ---------- */
+async function guardarArchivo(url, nombreArchivo) {
   const respuesta = await fetch(url);
   const blob = await respuesta.blob();
-  const archivo = new File([blob], nombreArchivo, { type: blob.type || 'image/webp' });
+  const archivo = new File([blob], nombreArchivo, { type: blob.type || 'application/octet-stream' });
   // Celular: menú del sistema ("Guardar imagen"). Computador: se descarga directo.
   if (plataforma().tactil && navigator.canShare?.({ files: [archivo] })) {
     try {
@@ -196,9 +196,18 @@ async function guardarImagen(url, nombreArchivo) {
   setTimeout(() => URL.revokeObjectURL(enlace.href), 5000);
 }
 
-export function abrirVisor({ url, titulo = '', subtitulo = '', nombreArchivo = 'Foto_Messenger_EyJ.webp' }) {
+/**
+ * Abre una foto o un video en pantalla completa, entero y centrado, con
+ * botón para guardarlo.
+ * @param {{url: string, titulo?: string, subtitulo?: string, nombreArchivo?: string, video?: boolean, poster?: string}} opciones
+ */
+export function abrirVisor({ url, titulo = '', subtitulo = '', nombreArchivo = 'Foto_Messenger_EyJ.webp', video = false, poster = '' }) {
+  const que = video ? 'video' : 'foto';
+  const medio = video
+    ? `<video src="${escaparHtml(url)}" ${poster ? `poster="${escaparHtml(poster)}"` : ''} controls autoplay playsinline preload="auto"></video>`
+    : `<img alt="${escaparHtml(titulo || 'Foto')}" src="${escaparHtml(url)}">`;
   const visor = crearElemento(`
-    <div class="visor" role="dialog" aria-modal="true" aria-label="Foto">
+    <div class="visor" role="dialog" aria-modal="true" aria-label="${video ? 'Video' : 'Foto'}">
       <div class="barra-superior">
         <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
         <div class="titulo">${escaparHtml(titulo)}<div class="subtitulo">${escaparHtml(subtitulo)}</div></div>
@@ -206,21 +215,22 @@ export function abrirVisor({ url, titulo = '', subtitulo = '', nombreArchivo = '
           // En la vista previa (dentro de Claude) las descargas están bloqueadas: se oculta el botón
           window.__VISTA_PREVIA__
             ? '<span class="boton-icono" aria-hidden="true"></span>'
-            : `<button type="button" class="boton-icono" data-guardar aria-label="Guardar foto">${icono('descargar')}</button>`
+            : `<button type="button" class="boton-icono" data-guardar aria-label="Guardar ${que}">${icono('descargar')}</button>`
         }
       </div>
-      <div class="lienzo"><img alt="${escaparHtml(titulo || 'Foto')}" src="${escaparHtml(url)}"></div>
+      <div class="lienzo">${medio}</div>
     </div>`);
-  const cerrar = abrirCapa(visor);
+  // Al cerrar, el video se detiene (si no, seguiría sonando)
+  const cerrar = abrirCapa(visor, () => visor.querySelector('video')?.pause());
   const lienzo = visor.querySelector('.lienzo');
   visor.addEventListener('click', async (e) => {
     if (e.target.closest('[data-cerrar]')) return cerrar();
     // (en la vista previa no existe el botón, y así el código de guardar ni se incluye)
     if (!window.__VISTA_PREVIA__ && e.target.closest('[data-guardar]')) {
       try {
-        await guardarImagen(url, nombreArchivo);
+        await guardarArchivo(url, nombreArchivo);
       } catch {
-        aviso('No se pudo guardar la foto. Intenta de nuevo con internet.');
+        aviso(`No se pudo guardar ${video ? 'el video' : 'la foto'}. Intenta de nuevo con internet.`);
       }
       return;
     }

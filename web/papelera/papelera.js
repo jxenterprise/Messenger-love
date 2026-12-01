@@ -19,6 +19,8 @@ import { BackendSupabase } from '../js/backend-supabase.js';
 import { icono, pintarIconos } from '../js/iconos.js';
 import { esperaRestante, tienePin, verificarPin } from '../js/candado.js';
 import { abrirVisor } from '../js/interfaz.js';
+// Foto de perfil de los dos (la misma que usa el chat cuando alguien no tiene foto propia)
+const PERFIL_PAREJA = new URL('../img/Juntos/Perfil_Estrellita_y_Jampier.webp', import.meta.url).href;
 import { $, claveDia, duracionTexto, escaparHtml, esErrorDeRed, etiquetaDia, fechaCompleta, hora, textoConEnlaces } from '../js/utilidades.js';
 
 const estado = {
@@ -35,9 +37,13 @@ const TIPOS = [
   ['todo', 'Todo', null],
   ['textos', 'Textos', 'mensajeCorazon'],
   ['fotos', 'Fotos', 'imagen'],
+  ['videos', 'Videos', 'video'],
   ['audios', 'Audios', 'microfono'],
 ];
-const tipoDe = (m) => (m.tipo === 'imagen' ? 'fotos' : m.tipo === 'audio' ? 'audios' : 'textos');
+const tipoDe = (m) => (m.tipo === 'imagen' ? 'fotos' : m.tipo === 'video' ? 'videos' : m.tipo === 'audio' ? 'audios' : 'textos');
+
+/** Solo acepta las imágenes pequeñas que la app guarda en media_meta (nada de direcciones externas). */
+const posterSeguro = (v) => (typeof v === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '');
 
 const pantallas = ['estado-cargando', 'estado-sin-sesion', 'estado-pin', 'estado-error', 'estado-vacio', 'estado-lista'];
 
@@ -283,6 +289,15 @@ function cuerpo(m) {
     const pie = m.contenido ? `<p class="texto">${textoConEnlaces(m.contenido)}</p>` : '';
     return `${pie}<button type="button" class="foto-boton" aria-label="Ver la foto en grande"><img class="foto" data-media="${escaparHtml(m.media_path || '')}" alt="Foto eliminada" loading="lazy"></button>`;
   }
+  if (m.tipo === 'video') {
+    const pie = m.contenido ? `<p class="texto">${textoConEnlaces(m.contenido)}</p>` : '';
+    const poster = posterSeguro(m.media_meta?.poster) || posterSeguro(m.media_meta?.miniatura);
+    return `${pie}<button type="button" class="foto-boton video-boton" data-video="${escaparHtml(m.media_path || '')}" aria-label="Ver el video en grande">
+      ${poster ? `<img class="foto" src="${poster}" alt="Video eliminado">` : '<span class="foto sin-poster"></span>'}
+      <span class="play-video" aria-hidden="true">${icono('play')}</span>
+      <span class="duracion-video">${icono('video')}${escaparHtml(duracionTexto(m.media_meta?.duracion))}</span>
+    </button>`;
+  }
   if (m.tipo === 'audio') {
     return `<p class="texto sin-texto">🎤 Nota de voz (${escaparHtml(duracionTexto(m.media_meta?.duracion))})</p>
             <audio controls preload="none" data-media="${escaparHtml(m.media_path || '')}"></audio>`;
@@ -295,14 +310,16 @@ function cuerpo(m) {
 function pintarAvatares(raiz) {
   for (const nodo of raiz.querySelectorAll('[data-avatar]')) {
     const ruta = estado.perfiles.get(nodo.dataset.avatar)?.avatar_path;
-    if (!ruta) continue;
-    estado.backend.urlFirmada(ruta).then((url) => {
+    const poner = (url) => {
       if (!url) return;
       const img = new Image();
       img.alt = '';
       img.onload = () => nodo.replaceChildren(img);
       img.src = url;
-    });
+    };
+    // Sin foto propia: la de los dos (igual que en el chat)
+    if (!ruta) poner(PERFIL_PAREJA);
+    else estado.backend.urlFirmada(ruta).then(poner);
   }
 }
 
@@ -315,18 +332,27 @@ function sinArchivo(nodo) {
 }
 
 /** Abre la foto en pantalla completa (el mismo visor del chat, con botón para descargarla). */
-function verFoto(boton) {
-  const img = boton.querySelector('img');
-  if (!img?.src) return; // todavía no cargó
+async function verFoto(boton) {
   const m = estado.borrados.find((x) => x.client_id === boton.closest('.eliminado')?.dataset.cid);
   if (!m) return;
-  const ext = (m.media_path?.split('.').pop() || 'webp').toLowerCase();
+  const esVideo = m.tipo === 'video';
+  let url = '';
+  if (esVideo) {
+    url = m.media_path ? await estado.backend.urlFirmada(m.media_path).catch(() => '') : '';
+    if (!url) return sinArchivo(boton.querySelector('.foto') || boton);
+  } else {
+    url = boton.querySelector('img')?.src;
+    if (!url) return; // todavía no cargó
+  }
+  const ext = (m.media_path?.split('.').pop() || (esVideo ? 'mp4' : 'webp')).toLowerCase();
   const sello = (m.creado_en || '').slice(0, 19).replace(/[-:T]/g, '').replace(/^(\d{8})(\d{6})$/, '$1_$2');
   abrirVisor({
-    url: img.src,
+    url,
+    video: esVideo,
+    poster: posterSeguro(m.media_meta?.poster),
     titulo: m.remitente === estado.yo ? 'Tú' : nombreDe(m.remitente),
     subtitulo: `Eliminado ${cuandoDia(m.borrado_en)} a las ${hora(m.borrado_en)}`,
-    nombreArchivo: `Foto_eliminada_Messenger_Estrellita_y_Jampier_${sello || 'foto'}.${ext}`,
+    nombreArchivo: `${esVideo ? 'Video' : 'Foto'}_eliminado_Messenger_Estrellita_y_Jampier_${sello || 'archivo'}.${ext}`.replace('Foto_eliminado', 'Foto_eliminada'),
   });
 }
 

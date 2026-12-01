@@ -2073,18 +2073,242 @@ a.boton {
 .visor .boton-icono:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+/* Igual que el visor: la foto o el video cabe entero y centrado */
 .previa-fotos .foto-grande {
+  position: relative;
   flex: 1;
   min-height: 0;
-  display: grid;
-  place-items: center;
-  padding: 8px var(--gutter-der) 8px var(--gutter-izq);
+  margin: 8px var(--gutter-der) 8px var(--gutter-izq);
 }
-.previa-fotos .foto-grande img {
+.previa-fotos .foto-grande img,
+.previa-fotos .foto-grande video {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   max-width: 100%;
   max-height: 100%;
   border-radius: 12px;
   object-fit: contain;
+}
+.previa-fotos .foto-grande video {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+/* ---------- Video en el chat ---------- */
+.marco-video {
+  cursor: pointer;
+  background-color: #1a1220;
+}
+.marco-video .play-video {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(24, 14, 30, 0.55);
+  color: #fff;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+.marco-video .play-video .icono {
+  width: 26px;
+  height: 26px;
+  margin-left: 3px;
+  fill: currentColor;
+}
+.marco-video .duracion-video {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24, 14, 30, 0.55);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.marco-video .duracion-video .icono {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- La cámara de la app ---------- */
+.camara {
+  position: absolute;
+  inset: 0;
+  z-index: 48;
+  overflow: hidden;
+  background: #0c080e;
+  color: #fff;
+  animation: desvanecer 0.15s ease-out;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.camara-vista {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.camara.espejo .camara-vista {
+  transform: scaleX(-1);
+}
+/* Marco suave de corazones (lila y rosa) alrededor de lo que se ve */
+.camara::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 3px rgba(255, 107, 138, 0.35), inset 0 0 80px rgba(121, 82, 184, 0.35);
+  transition: box-shadow 0.3s;
+}
+.camara.grabando::after {
+  box-shadow: inset 0 0 0 4px rgba(255, 75, 110, 0.85), inset 0 0 90px rgba(225, 29, 72, 0.35);
+}
+.camara-destello {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.camara.destello .camara-destello {
+  animation: destelloCamara 0.25s ease-out;
+}
+@keyframes destelloCamara {
+  from { opacity: 0.85; }
+  to { opacity: 0; }
+}
+.camara-arriba {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(10px + var(--seguro-arriba)) var(--gutter-der) 24px var(--gutter-izq);
+  background: linear-gradient(rgba(12, 8, 14, 0.55), transparent);
+}
+.camara .boton-icono {
+  color: #fff;
+}
+.camara .boton-icono:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.camara-tiempo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.85);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.camara-tiempo .punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  animation: latido 1s infinite;
+}
+.camara-abajo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 40px var(--gutter-der) calc(22px + var(--seguro-abajo)) var(--gutter-izq);
+  background: linear-gradient(transparent, rgba(12, 8, 14, 0.65));
+  text-align: center;
+}
+.camara-ayuda {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+.camara-controles {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+}
+.camara-voltear {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+}
+.camara-voltear .icono {
+  width: 26px;
+  height: 26px;
+}
+.camara-disparador {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.2s var(--curva);
+}
+.camara-disparador:active,
+.camara.grabando .camara-disparador {
+  transform: scale(1.12);
+}
+.camara-disparador .anillo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.camara-disparador .anillo-fondo {
+  fill: rgba(255, 255, 255, 0.18);
+  stroke: #fff;
+  stroke-width: 5;
+}
+.camara-disparador .anillo-avance {
+  fill: none;
+  stroke: url(#anillo-corazones);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.camara-disparador .centro {
+  position: absolute;
+  inset: 16px;
+  display: grid;
+  place-items: center;
+}
+.camara-disparador .centro svg {
+  width: 100%;
+  height: 100%;
+  fill: #fff;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+  transition: fill 0.2s;
+}
+.camara.grabando .camara-disparador .centro svg {
+  fill: #ff3d67;
+  animation: latido 0.9s infinite;
+}
+.camara-disparador:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
 }
 .previa-fotos .miniaturas {
   display: flex;
@@ -2140,29 +2364,58 @@ a.boton {
   color: var(--sobre-media-tinta);
   animation: desvanecer 0.18s ease-out;
 }
+/* La foto (o el video) siempre cabe ENTERA y centrada: se posiciona sobre el
+   lienzo y se limita a su tamaño. Antes era una cuadrícula y en el computador
+   el "100 %" no tenía contra qué medirse: la foto salía más grande que la
+   ventana, cortada y con barra para bajar. */
 .visor .lienzo {
+  position: relative;
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  display: grid;
-  place-items: center;
-  padding-bottom: var(--seguro-abajo);
+  overflow: hidden;
+  margin-bottom: var(--seguro-abajo);
 }
-.visor .lienzo img {
-  max-width: 100%;
-  max-height: 100%;
+.visor .lienzo > img,
+.visor .lienzo > video {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  width: auto;
+  height: auto;
   object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+.visor .lienzo > img {
   cursor: zoom-in;
   touch-action: pinch-zoom;
 }
-.visor .lienzo.zoom {
-  place-items: start;
+.visor .lienzo > video {
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  background: #000;
 }
-.visor .lienzo.zoom img {
+/* Zoom: tocar la foto la muestra a tamaño real y se recorre arrastrando */
+.visor .lienzo.zoom {
+  overflow: auto;
+}
+.visor .lienzo.zoom > img {
+  position: static;
+  margin: 0;
   max-width: none;
   max-height: none;
-  width: 250%;
+  width: 200%;
+  border-radius: 0;
+  box-shadow: none;
   cursor: zoom-out;
+}
+@media (min-width: 900px) {
+  .visor .lienzo.zoom > img {
+    width: auto; /* en el computador, el zoom es el tamaño real de la foto */
+    min-width: 100%;
+  }
 }
 .visor .subtitulo {
   font-size: 13px;

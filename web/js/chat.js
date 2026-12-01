@@ -11,7 +11,8 @@
    ========================================================================== */
 import { icono } from './iconos.js';
 import { kv, local } from './almacen.js';
-import { comprimirImagen, GrabadoraSimulada, GrabadoraVoz } from './media.js';
+import { comprimirImagen, datosDeVideo, extensionVideo, GrabadoraSimulada, GrabadoraVoz, MAX_BYTES_VIDEO, MAX_SEGUNDOS_VIDEO } from './media.js';
+import { abrirCamara, camaraSoportada } from './camara.js';
 import { abrirCapa, abrirVisor, aviso, confirmar, crearElemento, dialogo, hoja, lluviaDeCorazones, sonarMensaje } from './interfaz.js';
 import {
   $,
@@ -109,6 +110,7 @@ function resumenMensaje(m) {
   if (m.borrado) return 'Se eliminó este mensaje';
   if (m.tipo === 'imagen') return m.contenido ? `📷 ${m.contenido}` : '📷 Foto';
   if (m.tipo === 'audio') return `🎤 Nota de voz (${duracionTexto(m.media_meta?.duracion)})`;
+  if (m.tipo === 'video') return m.contenido ? `🎥 ${m.contenido}` : `🎥 Video (${duracionTexto(m.media_meta?.duracion)})`;
   if (m.tipo === 'te_extrano') return '💌 Te extraño';
   return m.contenido || '';
 }
@@ -474,7 +476,20 @@ export function actualizarCabecera() {
   el.puntoLinea.hidden = !enLinea;
 }
 
-/** Pinta la inicial o la foto de perfil dentro de un .avatar */
+/** Foto de perfil de los dos (la que sale si alguien no ha puesto una propia). */
+export const PERFIL_PAREJA = new URL('../img/Juntos/Perfil_Estrellita_y_Jampier.webp', import.meta.url).href;
+
+/** Pone una imagen en el .avatar solo cuando ya cargó (si falla, queda la inicial). */
+function ponerImagenAvatar(nodo, url, ruta) {
+  const img = new Image();
+  img.alt = '';
+  img.onload = () => {
+    if (nodo.dataset.ruta === ruta) nodo.replaceChildren(img);
+  };
+  img.src = url;
+}
+
+/** Pinta la foto de perfil (o la de los dos por defecto) dentro de un .avatar */
 export function pintarAvatar(nodo, perfil) {
   if (!nodo) return;
   const inicial = (perfil?.nombre || '♥').trim().charAt(0).toUpperCase() || '♥';
@@ -483,7 +498,10 @@ export function pintarAvatar(nodo, perfil) {
   nodo.dataset.ruta = ruta;
   nodo.dataset.inicial = inicial;
   nodo.textContent = inicial;
-  if (!ruta) return;
+  if (!ruta) {
+    ponerImagenAvatar(nodo, PERFIL_PAREJA, ruta);
+    return;
+  }
   ctx.backend.urlFirmada(ruta).then((url) => {
     if (!url || nodo.dataset.ruta !== ruta) return;
     const img = new Image();
@@ -701,6 +719,17 @@ function contenidoBurbuja(m) {
     const { ancho, proporcion } = tamanoFoto(m.media_meta);
     const mini = miniaturaSegura(m.media_meta?.miniatura);
     cuerpo = `<button type="button" class="marco-foto" style="width:${ancho}px;aspect-ratio:${proporcion.toFixed(4)};${mini ? `background-image:url('${mini}')` : ''}" aria-label="Ver foto"><img alt="Foto" decoding="async" draggable="false">${!m.id ? '<span class="progreso-subida">Enviando…</span>' : ''}</button>`;
+    if (m.contenido) cuerpo += `<div class="texto">${textoConEnlaces(m.contenido)}<span class="espacio-meta" aria-hidden="true"></span></div>`;
+    else metaSobreMedia = true;
+  } else if (m.tipo === 'video') {
+    clases.push('con-media');
+    const { ancho, proporcion } = tamanoFoto(m.media_meta);
+    const poster = miniaturaSegura(m.media_meta?.poster) || miniaturaSegura(m.media_meta?.miniatura);
+    cuerpo = `<button type="button" class="marco-foto marco-video" style="width:${ancho}px;aspect-ratio:${proporcion.toFixed(4)};${poster ? `background-image:url('${poster}')` : ''}" aria-label="Ver video de ${escaparHtml(duracionTexto(m.media_meta?.duracion))}">
+        <span class="play-video" aria-hidden="true">${icono('play')}</span>
+        <span class="duracion-video">${icono('video')}${escaparHtml(duracionTexto(m.media_meta?.duracion))}</span>
+        ${!m.id ? '<span class="progreso-subida">Enviando…</span>' : ''}
+      </button>`;
     if (m.contenido) cuerpo += `<div class="texto">${textoConEnlaces(m.contenido)}<span class="espacio-meta" aria-hidden="true"></span></div>`;
     else metaSobreMedia = true;
   } else if (m.tipo === 'audio') {
@@ -1305,6 +1334,89 @@ async function abrirPreviaFotos(archivos) {
   });
 }
 
+/* ---------- Videos ---------- */
+/** Un video de la galería: se revisa peso y duración (no se puede comprimir en el celular). */
+async function prepararVideoDeGaleria(archivo) {
+  if (archivo.size > MAX_BYTES_VIDEO) {
+    aviso(`Ese video pesa ${(archivo.size / 1048576).toFixed(0)} MB (máximo ${MAX_BYTES_VIDEO / 1048576} MB). Grábalo con la cámara de la app o escoge uno más corto.`);
+    return;
+  }
+  const datos = await datosDeVideo(archivo);
+  if (!datos.ancho) {
+    aviso('No se pudo abrir ese video en este celular. Prueba grabarlo con la cámara de la app.');
+    return;
+  }
+  if (datos.duracion > MAX_SEGUNDOS_VIDEO + 1) {
+    aviso(`Ese video dura más de ${MAX_SEGUNDOS_VIDEO} segundos. Escoge uno más corto o grábalo con la cámara de la app.`);
+    return;
+  }
+  const tipo = archivo.type || 'video/mp4';
+  abrirPreviaVideo({ blob: archivo, tipo, ext: extensionVideo(tipo), ...datos });
+}
+
+/** Muestra el video (en bucle) para agregarle un mensaje y enviarlo. */
+function abrirPreviaVideo(v) {
+  const url = URL.createObjectURL(v.blob);
+  const capa = crearElemento(`
+    <div class="previa-fotos previa-video" role="dialog" aria-modal="true" aria-label="Enviar video">
+      <div class="barra-superior">
+        <button type="button" class="boton-icono" data-cerrar aria-label="Cancelar">${icono('cerrar')}</button>
+        <div class="titulo">Enviar video · ${escaparHtml(duracionTexto(v.duracion))}${v.sinSonido ? ' · sin sonido' : ''}</div>
+      </div>
+      <div class="foto-grande"><video src="${url}" autoplay loop playsinline controls></video></div>
+      <div class="pie">
+        <div class="campo-mensaje"><label for="pie-video" class="solo-lector">Mensaje para el video</label><textarea id="pie-video" rows="1" maxlength="1000" placeholder="Agrega un mensaje…"></textarea></div>
+        <button type="button" class="boton-principal" data-enviar aria-label="Enviar">${icono('enviar')}</button>
+      </div>
+    </div>`);
+  let enviado = false;
+  const cerrar = abrirCapa(capa, () => {
+    capa.querySelector('video')?.pause();
+    if (!enviado) URL.revokeObjectURL(url);
+  });
+  capa.addEventListener('click', (e) => {
+    if (e.target.closest('[data-cerrar]')) return cerrar();
+    const enviar = e.target.closest('[data-enviar]');
+    if (!enviar || enviar.disabled) return;
+    enviar.disabled = true;
+    enviado = true;
+    const pie = capa.querySelector('#pie-video').value.trim();
+    const meta = { duracion: v.duracion, ancho: v.ancho, alto: v.alto };
+    if (v.miniatura) meta.miniatura = v.miniatura;
+    if (v.poster) meta.poster = v.poster;
+    cerrar();
+    crearYEncolar(
+      { tipo: 'video', contenido: pie || null, media_meta: meta },
+      { blobPendiente: v.blob, tipo: v.tipo, ext: v.ext, urlLocal: url },
+    );
+  });
+}
+
+/** Fotos y videos elegidos de la galería (o de la cámara del sistema). */
+function alElegirArchivos(archivos) {
+  const videos = archivos.filter((a) => a.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(a.name));
+  const fotos = archivos.filter((a) => !videos.includes(a));
+  if (fotos.length) abrirPreviaFotos(fotos);
+  else if (videos.length) {
+    if (videos.length > 1) aviso('Los videos se envían de a uno: se tomó el primero.');
+    prepararVideoDeGaleria(videos[0]);
+  }
+}
+
+/** La cámara de la app (con su diseño). Si no se puede abrir, la del sistema. */
+async function abrirCamaraDeLaApp() {
+  if (ctx.esVistaPrevia || !camaraSoportada()) return el.selectorCamara.click();
+  const abierta = await abrirCamara({
+    alFoto: (archivo) => abrirPreviaFotos([archivo]),
+    alVideo: (video) => abrirPreviaVideo(video),
+    alGaleria: () => el.selectorFotos.click(),
+  });
+  if (!abierta) {
+    aviso('No se pudo abrir la cámara de la app (revisa el permiso de la cámara). Se abre la del celular.');
+    el.selectorCamara.click();
+  }
+}
+
 /* ---------- Notas de voz: grabar ---------- */
 async function iniciarGrabacion() {
   if (estado.grabadora) return;
@@ -1585,6 +1697,7 @@ function abrirMenuMensaje(cid) {
   if (confirmado && !m.borrado) acciones.push(['responder', 'responder', 'Responder']);
   if (!m.borrado && m.tipo === 'texto' && m.contenido) acciones.push(['copiar', 'copiar', 'Copiar']);
   if (!m.borrado && m.tipo === 'imagen') acciones.push(['ver', 'imagen', 'Ver foto']);
+  if (!m.borrado && m.tipo === 'video') acciones.push(['ver', 'video', 'Ver video']);
   if (mio && confirmado && !m.borrado && m.tipo === 'texto' && Date.now() - Date.parse(m.creado_en) < MINUTOS_EDICION * 60000)
     acciones.push(['editar', 'lapiz', 'Editar']);
   if (mio && confirmado) acciones.push(['info', 'info', 'Información']);
@@ -1722,21 +1835,24 @@ function mostrarInfo(m) {
 
 async function verFoto(cid) {
   const m = estado.mensajes.get(cid);
-  if (!m || m.tipo !== 'imagen' || m.borrado) return;
-  const url = m._urlLocal || (await ctx.backend.urlFirmada(m.media_path));
+  if (!m || (m.tipo !== 'imagen' && m.tipo !== 'video') || m.borrado) return;
+  const esVideo = m.tipo === 'video';
+  const url = m._urlLocal || (m.media_path ? await ctx.backend.urlFirmada(m.media_path) : null);
   if (!url) {
-    aviso('No se pudo abrir la foto. Revisa tu conexión.');
+    aviso(`No se pudo abrir ${esVideo ? 'el video' : 'la foto'}. Revisa tu conexión.`);
     return;
   }
   const f = new Date(fechaDe(m));
   const dos = (n) => String(n).padStart(2, '0');
   const sello = `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}_${dos(f.getHours())}${dos(f.getMinutes())}`;
-  const ext = (m.media_path || '').split('.').pop() || 'webp';
+  const ext = (m.media_path || '').split('.').pop() || (esVideo ? 'mp4' : 'webp');
   abrirVisor({
     url,
+    video: esVideo,
+    poster: miniaturaSegura(m.media_meta?.poster) || '',
     titulo: esMio(m) ? 'Tú' : nombreDe(m.remitente),
     subtitulo: `${etiquetaDia(fechaDe(m))}, ${hora(fechaDe(m))}`,
-    nombreArchivo: `Foto_Messenger_Estrellita_y_Jampier_${sello}.${ext}`,
+    nombreArchivo: `${esVideo ? 'Video' : 'Foto'}_Messenger_Estrellita_y_Jampier_${sello}.${ext}`,
   });
 }
 
@@ -2058,18 +2174,18 @@ function enlazarEventos() {
     if (!el.panelEmojis.hidden && !e.target.closest('#panel-emojis, #boton-emojis')) cerrarEmojis();
   });
   el.botonFoto.addEventListener('click', () => el.selectorFotos.click());
-  // Cámara: solo en celulares y tablets (en el computador no abre la cámara)
-  el.botonCamara.hidden = !plataforma().tactil;
-  el.botonCamara.addEventListener('click', () => el.selectorCamara.click());
+  // Cámara de la app (fotos y videos). Se ve donde haya cámara: celular, tablet y computador con cámara web
+  el.botonCamara.hidden = !(camaraSoportada() || plataforma().tactil);
+  el.botonCamara.addEventListener('click', abrirCamaraDeLaApp);
   el.selectorCamara.addEventListener('change', () => {
     const archivos = [...el.selectorCamara.files];
     el.selectorCamara.value = '';
-    abrirPreviaFotos(archivos); // misma vista previa: se ve la foto, se agrega un mensaje y se envía
+    alElegirArchivos(archivos); // misma vista previa: se ve, se agrega un mensaje y se envía
   });
   el.selectorFotos.addEventListener('change', () => {
     const archivos = [...el.selectorFotos.files];
     el.selectorFotos.value = '';
-    abrirPreviaFotos(archivos);
+    alElegirArchivos(archivos);
   });
   el.barraContexto.addEventListener('click', (e) => {
     if (e.target.closest('[data-cancelar]')) cancelarContexto();

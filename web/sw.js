@@ -7,7 +7,7 @@
    ✏️ Cada vez que cambies archivos de la app, sube el número de VERSION:
       así todos los celulares reciben la versión nueva.
    ========================================================================== */
-const VERSION = 'eyj-v1.12';
+const VERSION = 'eyj-v1.13';
 const CACHE_APP = `${VERSION}-app`;
 const CACHE_MEDIA = 'eyj-media-v1';
 const MAX_FOTOS = 400;
@@ -26,6 +26,7 @@ const ARCHIVOS_APP = [
   'js/almacen.js',
   'js/candado.js',
   'js/media.js',
+  'js/camara.js',
   'js/notificaciones.js',
   'js/interfaz.js',
   'js/utilidades.js',
@@ -37,7 +38,8 @@ const ARCHIVOS_APP = [
   'fonts/nunito-variable-italica.woff2',
   'fonts/dancing-script-variable.woff2',
   'img/favicon.svg',
-  'img/icon-192.png',
+  'img/icono-pareja-192.png',
+  'img/Juntos/Perfil_Estrellita_y_Jampier.webp',
   'img/badge-96.png',
 ];
 
@@ -170,7 +172,7 @@ self.addEventListener('push', (evento) => {
   const titulo = datos.titulo || 'Messenger E ❤ J';
   const opciones = {
     body: datos.cuerpo || 'Tienes un mensaje nuevo 💌',
-    icon: new URL('img/icon-192.png', self.registration.scope).href,
+    icon: new URL('img/icono-pareja-192.png', self.registration.scope).href,
     badge: new URL('img/badge-96.png', self.registration.scope).href,
     tag: datos.tag || 'chat',
     renotify: true,

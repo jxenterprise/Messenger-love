@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (viernes 13 de noviembre de 2026, 11:35 p. m., hora de Colombia) · versión v1.12:** la app está **conectada a Supabase** (proyecto `messenger-eyj`, São Paulo), publicada en Cloudflare y **funcionando entre los dos**. Para entrar: **"Soy Jampier" o "Soy Estrellita" + el PIN**. Los ajustes y los avisos **no se reinician nunca**, hay cámara, se puede **vaciar el chat solo para ti o para los dos**, al compartir el enlace sale su foto, y hay una **[Papelera](#la-papelera-los-mensajes-eliminados)**: lo que eliminen del chat desde el 10 de noviembre queda guardado ahí y **los dos** pueden verlo; las fotos se abren en grande y se pueden descargar. El SQL de la v1.9 ya está ejecutado en Supabase. Lo nuevo de cada versión está en [Novedades](#novedades).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:45 p. m., hora de Colombia) · versión v1.13 (lista, falta subirla):** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Lo nuevo de la v1.13: **el ícono de la app es la foto de ustedes con un corazón ❤️**, la **cámara propia de la app** (tocar = foto, mantener = **video** de hasta 1 minuto), **fotos en HD**, el **visor de fotos arreglado** (siempre se ven enteras) y **la foto de los dos como perfil**. ⚠️ Para los videos hay que **volver a ejecutar `supabase/01_estructura.sql`**, y para el nombre "Mi Amorcito 💞" ejecutar **`supabase/04_nombres.sql`** (ver [Novedades](#novedades)).
 
 ---
 
@@ -18,6 +18,9 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 | `web/js/config.js` | ✏️ El único archivo que tienes que editar: datos de Supabase, las personas de los botones "Soy …" (`PERSONAS`) y la versión (`VERSION`). |
 | `web/img/Juntos/` | Su foto especial (`Estrellita_y_Jampier.webp`) y la imagen que sale al **compartir el enlace** (`Estrellita_y_Jampier_redes.jpg`, 1200 × 630). Ver [Compartir el enlace](#compartir-el-enlace-la-vista-previa-con-su-foto). |
 | `web/robots.txt` | Deja fuera a los buscadores (chat privado), pero deja entrar a los robots que arman la vista previa al compartir (WhatsApp, Telegram, Facebook, X…). |
+| `web/js/camara.js` | La **cámara propia** de la app: tocar = foto, mantener presionado = video, con el diseño de corazones. |
+| `web/img/icono-pareja-*.png` | El **ícono de la app** instalada: la foto de los dos con un corazón (lo arma `npm run iconos` en `desarrollo`). |
+| `supabase/04_nombres.sql` | ✏️ Pone el mismo nombre a las dos cuentas ("Mi Amorcito 💞"). |
 | `web/papelera/` | La **Papelera**: la página aparte (`/papelera`) con los mensajes que eliminaron del chat. Ver [La Papelera](#la-papelera-los-mensajes-eliminados). |
 | `supabase/01_estructura.sql` | Crea la base de datos y todas las reglas de seguridad. |
 | `supabase/03_pin.sql` | ✏️ Crea el PIN de los dos (y desbloquea si hubo muchos intentos fallidos). |
@@ -214,7 +217,8 @@ Cuando todo funcione: Supabase → **Realtime** → **Settings** → apaga **All
 
 - Mensajes al instante en ambos sentidos, con ✓ enviado, ✓✓ entregado y ✓✓ de color leído.
 - "En línea", "últ. vez" y "escribiendo…" / "grabando audio…".
-- Fotos de la galería o **tomadas con la cámara** (botón 📷, en el celular). Se comprimen a WebP y **nunca pasan de 5 MB**, aunque el celular las tome enormes. Notas de voz con onda y velocidad 1x / 1.5x / 2x.
+- **Cámara propia de la app** (botón 📷): **toca** el corazón para una **foto** o **mantenlo presionado** para grabar un **video** (hasta 1 minuto, 720p; un anillo de corazones se va llenando y arriba sale el tiempo). Botón para cambiar a la cámara de adelante y acceso a la galería. Antes de enviar se ve la foto o el video y se le puede escribir un mensaje.
+- Fotos en **HD** (1920 px, WebP, nunca más de 5 MB) y videos de la galería de hasta **1 minuto y 20 MB**. Se abren en grande, **siempre enteras y centradas**, y se pueden descargar. Notas de voz con onda y velocidad 1x / 1.5x / 2x.
 - Responder (deslizando el mensaje a la derecha), reaccionar, copiar, editar (15 min) y eliminar para los dos.
 - **Borrar mensajes** (menú ⋮ → *Borrar mensajes*), tres opciones:
   - **Uno solo:** mantén presionado tu mensaje → *Eliminar para los dos*.
@@ -279,7 +283,8 @@ Cuando alguno elimina un mensaje con **Eliminar para los dos**, desaparece del c
 | Recurso (Supabase Free) | Límite | En la práctica |
 |---|---|---|
 | Base de datos | 500 MB | Cientos de miles de mensajes de texto |
-| Archivos | 1 GB | Unas 4.000 fotos, o unas 70 horas de notas de voz |
+| Archivos | 1 GB | Unas 2.000 fotos en HD, o unos 120 minutos de video (≈ 8 MB por minuto), o unas 70 horas de notas de voz. **Los videos son lo que más llena**: si se acerca el límite, "Vaciar todo el chat" libera espacio |
+| Tamaño por archivo | 50 MB (la app usa máximo 25 MB) | Los videos de la app pesan unos 6–8 MB |
 | Transferencia | 5 GB al mes | De sobra para 2 personas (las fotos se guardan en el celular después de verlas) |
 | Funciones | 500.000 al mes | Cada mensaje usa 1 |
 | Tiempo real | 2 millones de mensajes y 200 conexiones | De sobra |
@@ -287,6 +292,14 @@ Cuando alguno elimina un mensaje con **Eliminar para los dos**, desaparece del c
 Cloudflare Pages: gratis, sin límite de visitas. Para ver el consumo: Supabase → **Organization** → **Usage**. Si algún día se llena, el plan Pro de Supabase cuesta alrededor de US$25 al mes (revisa el precio actual en su página antes de decidir).
 
 ---
+
+## El ícono de la app en los celulares
+
+Desde la v1.13 el ícono es **la foto de los dos con un corazón ❤️** (las caras completas: ni el corazón ni los bordes las tapan).
+
+- **Android (Redmi):** se cambia solo, pero Chrome lo hace cuando la app está cerrada y el celular cargando con WiFi; puede tardar **hasta un día**. Para no esperar: abre en Chrome `about://webapks` → busca E ❤ J → **Update**.
+- **iPhone:** Apple **no** cambia el ícono de una app ya agregada. Hay que **borrar el ícono** de la pantalla de inicio y **volver a agregarlo** desde Safari (Compartir → Agregar a pantalla de inicio). No se pierde nada: los mensajes están en la nube y los ajustes vuelven solos.
+- Para cambiar la foto del ícono: en la carpeta `desarrollo`, `npm run iconos -- --original "C:\ruta\foto.jpg"`. Si se cambia, hay que **cambiar también el nombre de los archivos** (Chrome solo actualiza el ícono si cambia su dirección).
 
 ## Si algo falla
 
@@ -338,6 +351,12 @@ Cloudflare Pages: gratis, sin límite de visitas. Para ver el consumo: Supabase 
 
 **Al compartir el enlace no sale la foto** → esa red guarda la vista previa vieja. Refréscala como dice [Compartir el enlace](#compartir-el-enlace-la-vista-previa-con-su-foto) (Telegram: @WebpageBot; Facebook: el depurador de Meta; WhatsApp: agrega `?v=2`). Si cambiaste de dominio, actualiza `og:url`, `og:image` y `twitter:image` en `web/index.html` (y `npm run prueba:redes` te avisa si algo no cuadra).
 
+**Un video no se envía ("no se pudo enviar")** → falta el SQL de la v1.13: ejecuta otra vez `supabase/01_estructura.sql` (agrega el tipo "video" y deja subir videos de hasta 25 MB). Es seguro repetirlo.
+
+**La cámara de la app no abre** → revisa el permiso de la cámara para la app (en el iPhone: Ajustes → Safari → Cámara; en Android: mantén presionado el ícono → Información → Permisos). Si no hay permiso, la app abre la cámara normal del celular.
+
+**Un video de la galería dice que pesa mucho** → la app acepta videos de hasta 1 minuto y 20 MB (el iPhone graba videos muy pesados). Grábalo con la cámara de la app: sale comprimido.
+
 **La app no muestra los cambios que subí** → cambia `VERSION` en `web/sw.js` y en `web/js/config.js` antes de subir; luego en el celular toca **Actualizar** en el aviso "Hay una versión nueva de la app ✨".
 
 ---
@@ -345,6 +364,17 @@ Cloudflare Pages: gratis, sin límite de visitas. Para ver el consumo: Supabase 
 ## Novedades
 
 Numeración: **v1.0, v1.1, v1.2 … hasta v1.50; después v2.0**. Las primeras versiones tenían otro número; aquí van con los dos.
+
+**v1.13 · martes 1 de diciembre de 2026, 6:45 p. m. — Cámara con videos, fotos HD e ícono con su foto**
+- **Ícono nuevo:** la foto de los dos, recortada a sus caras, con un corazón ❤️ en el pecho. Hay versión para Android (se adapta a la forma del celular), iPhone y computador. Ver [El ícono de la app](#el-ícono-de-la-app-en-los-celulares) para que aparezca en los celulares que ya la tienen.
+- **Foto de perfil de los dos:** si alguno no ha puesto foto propia, sale la de ustedes (en el chat, en Ajustes, en el PIN y en la Papelera). Cada uno la puede cambiar en Ajustes.
+- **Cámara propia de la app** (como WhatsApp, con su diseño): **tocar** el corazón = foto; **mantener** = video de hasta **1 minuto** en 720p, con un **anillo de corazones** que se llena, el tiempo arriba y el borde rojo mientras graba. Botón para la cámara de adelante y para la galería. Si no hay permiso, se abre la cámara normal del celular.
+- **Videos en el chat:** burbuja con la imagen del video, ▶ y la duración; se abren en grande con botón para guardarlos. También se pueden enviar videos de la galería (hasta 1 minuto y 20 MB). En la **Papelera** hay filtro "Videos".
+- **Fotos en HD:** 1920 px (antes 1600), unos 0,3–0,7 MB cada una.
+- **Arreglado: al abrir una foto se veía cortada y con barra para bajar** (sobre todo en el computador). Ahora la foto (o el video) cabe siempre entera y centrada; tocarla hace zoom. Lo mismo en la vista previa antes de enviar.
+- **Nombre "Mi Amorcito 💞" para los dos:** se pone con `supabase/04_nombres.sql` (SQL Editor → Run). Los botones para entrar siguen diciendo "Soy Jampier" / "Soy Estrellita".
+- ⚠️ **Antes de usar videos, ejecuta otra vez `supabase/01_estructura.sql`** (agrega el tipo "video", el depósito acepta MP4/WebM/MOV y sube a 25 MB por archivo). Opcional: volver a publicar la función `enviar-push` para que los avisos con texto digan "🎥 Video".
+- Pruebas nuevas: `npm run prueba:camara` (cámara y micrófono simulados: foto, video, visor, ícono y foto de perfil) y la sección 20 de la base de datos. En total: 613 pruebas, todas bien (incluidos sus dos celulares).
 
 **v1.12 · viernes 13 de noviembre de 2026, 11:35 p. m. — La Papelera ya se puede bajar**
 - **Arreglado: la página de la Papelera no bajaba.** Con varias fotos no se podía llegar a las de abajo (había que achicar la página con Ctrl + la rueda). La causa: los estilos del chat bloquean el desplazamiento de la página entera (en el chat solo se desplaza la lista de mensajes) y la Papelera los heredaba. Ahora la Papelera se desplaza sola: con la rueda del mouse, la barra lateral o el dedo en el celular, y la cabecera "Papelera" se queda fija arriba.

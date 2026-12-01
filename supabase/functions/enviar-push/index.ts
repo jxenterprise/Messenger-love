@@ -279,6 +279,7 @@ function armarAviso(m: Mensaje, nombre: string, conTexto: boolean, noLeidos: num
   } else {
     titulo = nombre;
     if (m.tipo === 'imagen') cuerpo = m.contenido ? `📷 ${recortar(m.contenido, 160)}` : '📷 Foto';
+    else if (m.tipo === 'video') cuerpo = m.contenido ? `🎥 ${recortar(m.contenido, 160)}` : '🎥 Video';
     else if (m.tipo === 'audio') cuerpo = `🎤 Nota de voz (${duracion(m.media_meta?.duracion)})`;
     else cuerpo = recortar(m.contenido ?? '', 180) || 'Mensaje nuevo';
   }

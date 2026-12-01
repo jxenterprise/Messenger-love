@@ -25,7 +25,7 @@ Con los datos de Supabase que ya tiene `web/js/config.js`, `npm run ver` abre la
 
 | Comando | Qué prueba |
 |---|---|
-| `npm run prueba:sql` | 174 pruebas de `01_estructura.sql`: reglas de seguridad (RLS), máximo 2 cuentas, mensajes, tiempo real, archivos, plantillas 02 y 03, el **PIN** (cifrado, 5 fallos → esperar, 15 → bloqueo, cambio de PIN que también cuenta intentos), los **ajustes** (`perfiles.preferencias`: cada uno solo los suyos, tamaño máximo) y **vaciar el chat** (`vaciar_chat`, `chat_estado`, borrar archivos que ya nadie usa). |
+| `npm run prueba:sql` | 181 pruebas de `01_estructura.sql`: reglas de seguridad (RLS), máximo 2 cuentas, mensajes, tiempo real, archivos, plantillas 02 y 03, el **PIN** (cifrado, 5 fallos → esperar, 15 → bloqueo, cambio de PIN que también cuenta intentos), los **ajustes** (`perfiles.preferencias`: cada uno solo los suyos, tamaño máximo) y **vaciar el chat** (`vaciar_chat`, `chat_estado`, borrar archivos que ya nadie usa). |
 | `npm run prueba:entrar` | La función `entrar-con-pin` empaquetada como en Supabase, con la librería real de Supabase y la base de datos real detrás. |
 | `npm run prueba:funcion` | La función `enviar-push`: descifra cada aviso con `http_ece` y verifica la firma VAPID (34 pruebas). |
 | `npm run prueba:ingreso` | En el navegador (59): entrar con usuario + PIN, bloqueo, cambiar PIN, PIN cambiado en el otro celular, **ajustes que no se reinician** (cerrar sesión no borra nada; con el celular "borrado" vuelven desde la nube), la app **conectada** a un Supabase imitado (función + canje del pase + subida de `preferencias` + `chat_estado`), "Casi listo" y la clave secreta. |
@@ -35,6 +35,8 @@ Con los datos de Supabase que ya tiene `web/js/config.js`, `npm run ver` abre la
 | `npm run prueba:sin-senal` | Con un servidor que imita a Cloudflare (`/index.html` → `/`): la app instalada abre sin internet. También acepta una dirección: `node prueba_sin_senal.mjs https://…pages.dev/?demo`. |
 | `npm run prueba:generador` | Abre `herramientas/generar-claves-vapid.html` y valida las claves con `web-push`. |
 | `npm run prueba:papelera` | La Papelera (52, con filtros, foto en grande, descarga y que la página baje): que el chat esconda lo eliminado y `/papelera` sí lo muestre, el aviso al eliminar, que la ven los dos, que sin sesión no muestre nada, que el PIN la proteja, los filtros y el computador. |
+| `npm run prueba:camara` | La cámara de la app con la cámara y el micrófono falsos del navegador: foto, video (mantener presionado), vista previa, burbuja de video, visor (la foto cabe entera), íconos y foto de perfil. |
+| `npm run iconos` | Rehace el ícono de la app y la foto de perfil desde `web/img/Juntos/Estrellita_y_Jampier_selfie.webp` (`-- --original "ruta"` para otra foto). |
 | `npm run prueba:redes` | La vista previa al compartir (40): etiquetas Open Graph con direcciones completas, la imagen (JPEG 1200 × 630, liviana), `robots.txt` (buscadores fuera, robots de vista previa adentro), la redirección de la carpeta vieja (`_redirects`) y la portada + imagen servidas como en Cloudflare a cada robot. |
 | `npm run imagen:redes` | Rehace la imagen para compartir (`web/img/Juntos/Estrellita_y_Jampier_redes.jpg`). Con `-- --original "ruta"` la cambia por otra foto. |
 | `npm run prueba:deno` | (Opcional) La función de avisos corriendo en Deno real. |

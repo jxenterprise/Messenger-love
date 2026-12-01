@@ -187,6 +187,55 @@
 .foto-boton img.foto {
   margin-top: 0;
 }
+/* Videos eliminados: la imagen del video con ▶ y la duración */
+.video-boton {
+  position: relative;
+  cursor: pointer;
+}
+.video-boton .sin-poster {
+  display: block;
+  width: min(100%, 260px);
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #1a1220;
+}
+.video-boton .play-video {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(24, 14, 30, 0.55);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+.video-boton .play-video .icono {
+  width: 24px;
+  height: 24px;
+  margin-left: 3px;
+  fill: currentColor;
+}
+.video-boton .duracion-video {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24, 14, 30, 0.55);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.video-boton .duracion-video .icono {
+  width: 14px;
+  height: 14px;
+}
 
 /* ---------- Día ---------- */
 .papelera-dia {

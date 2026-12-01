@@ -78,9 +78,10 @@ export const MAX_BYTES_FOTO = 5 * 1024 * 1024;
 /**
  * Comprime una foto (galería o cámara) a WebP y GARANTIZA que pese menos de
  * maxBytes: si no cabe, la vuelve a comprimir más pequeña y con menos calidad.
- * Normalmente queda entre 0,1 y 0,6 MB al primer intento.
+ * Las fotos del chat salen en HD (1920 px del lado más largo, desde la v1.13):
+ * normalmente entre 0,3 y 0,7 MB al primer intento.
  */
-export async function comprimirImagen(archivo, { maxLado = 1600, calidad = 0.82, cuadrado = false, maxBytes = MAX_BYTES_FOTO } = {}) {
+export async function comprimirImagen(archivo, { maxLado = 1920, calidad = 0.85, cuadrado = false, maxBytes = MAX_BYTES_FOTO } = {}) {
   let lado = maxLado;
   let q = calidad;
   let r = await comprimirUnaVez(archivo, { maxLado: lado, calidad: q, cuadrado });
@@ -129,6 +130,95 @@ async function comprimirUnaVez(archivo, { maxLado, calidad, cuadrado }) {
   // Último recurso: JPEG (si el motor WebP no pudo cargar)
   blob = await canvasABlob(canvas, 'image/jpeg', 0.85);
   return { blob, tipo: 'image/jpeg', ext: 'jpg', ancho, alto, miniatura: mini };
+}
+
+/* ---------- Videos ----------
+   Los videos se graban con la cámara de la app en 720p y hasta 1 minuto
+   (unos 6–8 MB). El 1 GB gratis de Supabase se llena rápido con videos:
+   por eso el límite. */
+export const MAX_SEGUNDOS_VIDEO = 60; // ✏️ duración máxima de un video
+export const MAX_BYTES_VIDEO = 20 * 1024 * 1024; // ✏️ videos de la galería: máximo 20 MB
+export const BITS_VIDEO = 1_000_000; // ≈ 7,5 MB por minuto de imagen
+
+/** El formato de video que este navegador sabe grabar (MP4 primero: se ve en iPhone y Android). */
+export function formatoVideo() {
+  const candidatos = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+  if (!window.MediaRecorder?.isTypeSupported) return '';
+  return candidatos.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+}
+
+/** "mp4", "webm" o "mov" según el tipo del archivo. */
+export function extensionVideo(tipo = '') {
+  if (tipo.includes('quicktime')) return 'mov';
+  if (tipo.includes('webm')) return 'webm';
+  return 'mp4';
+}
+
+/**
+ * Una imagen pequeña del video para la burbuja del chat (antes de cargarlo):
+ * "miniatura" (24 px, borrosa, como en las fotos) y "poster" (hasta 240 px).
+ * Se toman de un <video> o <canvas> que ya muestre un cuadro.
+ */
+export function cuadrosDeVideo(fuente, ancho, alto) {
+  const resultado = { miniatura: null, poster: null };
+  if (!ancho || !alto) return resultado;
+  try {
+    resultado.miniatura = miniatura(fuente, ancho, alto);
+    const c = document.createElement('canvas');
+    const escala = 240 / Math.max(ancho, alto);
+    c.width = Math.max(1, Math.round(ancho * escala));
+    c.height = Math.max(1, Math.round(alto * escala));
+    c.getContext('2d').drawImage(fuente, 0, 0, c.width, c.height);
+    let poster = c.toDataURL('image/jpeg', 0.6);
+    if (poster.length > 11000) poster = c.toDataURL('image/jpeg', 0.4);
+    resultado.poster = poster.length <= 11000 ? poster : null; // la base de datos limita el tamaño de media_meta
+  } catch {
+    /* sin vista previa: la burbuja muestra el fondo de color */
+  }
+  return resultado;
+}
+
+/**
+ * Lee un video (de la galería o recién grabado): duración, medidas y cuadros.
+ * @param {Blob} blob
+ * @param {number} [duracionConocida]  la de la grabación (los WebM de Chrome no la traen)
+ */
+export function datosDeVideo(blob, duracionConocida = 0) {
+  return new Promise((resolver) => {
+    const url = URL.createObjectURL(blob);
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    let listo = false;
+    const terminar = (extra = {}) => {
+      if (listo) return;
+      listo = true;
+      clearTimeout(reloj);
+      const duracion = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : duracionConocida;
+      const datos = { duracion: Math.round(duracion * 10) / 10, ancho: v.videoWidth || 0, alto: v.videoHeight || 0, ...extra };
+      URL.revokeObjectURL(url);
+      v.removeAttribute('src');
+      v.load();
+      resolver(datos);
+    };
+    const reloj = setTimeout(() => terminar(), 6000);
+    v.onloadeddata = () => {
+      // Un cuadro un poquito adelante del inicio (el primero suele ser negro)
+      if (Number.isFinite(v.duration) && v.duration > 0.4) v.currentTime = 0.25;
+      else terminar(cuadrosDeVideo(v, v.videoWidth, v.videoHeight));
+    };
+    v.onseeked = () => terminar(cuadrosDeVideo(v, v.videoWidth, v.videoHeight));
+    v.onerror = () => terminar();
+    v.src = url;
+  });
 }
 
 /* ---------- Notas de voz ---------- */
