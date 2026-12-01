@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:45 p. m., hora de Colombia) · versión v1.13 (lista, falta subirla):** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Lo nuevo de la v1.13: **el ícono de la app es la foto de ustedes con un corazón ❤️**, la **cámara propia de la app** (tocar = foto, mantener = **video** de hasta 1 minuto), **fotos en HD**, el **visor de fotos arreglado** (siempre se ven enteras) y **la foto de los dos como perfil**. ⚠️ Para los videos hay que **volver a ejecutar `supabase/01_estructura.sql`**, y para el nombre "Mi Amorcito 💞" ejecutar **`supabase/04_nombres.sql`** (ver [Novedades](#novedades)).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:55 p. m., hora de Colombia) · versión v1.13:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Lo nuevo de la v1.13: **el ícono de la app es la foto de ustedes con un corazón ❤️**, la **cámara propia de la app** (tocar = foto, mantener = **video** de hasta 1 minuto), **fotos en HD**, el **visor de fotos arreglado** (siempre se ven enteras) y **la foto de los dos como perfil**. ⚠️ **Falta que JX haga 2 cosas en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso **los videos no se envían**) y ejecutar `supabase/04_nombres.sql` (los nombres "Mi Esposita🥰💞" y "Mi Esposito🥰💞"). Ver [Novedades](#novedades).
 
 ---
 
@@ -20,7 +20,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 | `web/robots.txt` | Deja fuera a los buscadores (chat privado), pero deja entrar a los robots que arman la vista previa al compartir (WhatsApp, Telegram, Facebook, X…). |
 | `web/js/camara.js` | La **cámara propia** de la app: tocar = foto, mantener presionado = video, con el diseño de corazones. |
 | `web/img/icono-pareja-*.png` | El **ícono de la app** instalada: la foto de los dos con un corazón (lo arma `npm run iconos` en `desarrollo`). |
-| `supabase/04_nombres.sql` | ✏️ Pone el mismo nombre a las dos cuentas ("Mi Amorcito 💞"). |
+| `supabase/04_nombres.sql` | ✏️ Los nombres que se ven en el chat: Estrellita = "Mi Esposita🥰💞" (lo ve Jampier) y Jampier = "Mi Esposito🥰💞" (lo ve Estrellita). |
 | `web/papelera/` | La **Papelera**: la página aparte (`/papelera`) con los mensajes que eliminaron del chat. Ver [La Papelera](#la-papelera-los-mensajes-eliminados). |
 | `supabase/01_estructura.sql` | Crea la base de datos y todas las reglas de seguridad. |
 | `supabase/03_pin.sql` | ✏️ Crea el PIN de los dos (y desbloquea si hubo muchos intentos fallidos). |
@@ -365,14 +365,14 @@ Desde la v1.13 el ícono es **la foto de los dos con un corazón ❤️** (las c
 
 Numeración: **v1.0, v1.1, v1.2 … hasta v1.50; después v2.0**. Las primeras versiones tenían otro número; aquí van con los dos.
 
-**v1.13 · martes 1 de diciembre de 2026, 6:45 p. m. — Cámara con videos, fotos HD e ícono con su foto**
+**v1.13 · martes 1 de diciembre de 2026, 6:55 p. m. — Cámara con videos, fotos HD e ícono con su foto**
 - **Ícono nuevo:** la foto de los dos, recortada a sus caras, con un corazón ❤️ en el pecho. Hay versión para Android (se adapta a la forma del celular), iPhone y computador. Ver [El ícono de la app](#el-ícono-de-la-app-en-los-celulares) para que aparezca en los celulares que ya la tienen.
 - **Foto de perfil de los dos:** si alguno no ha puesto foto propia, sale la de ustedes (en el chat, en Ajustes, en el PIN y en la Papelera). Cada uno la puede cambiar en Ajustes.
 - **Cámara propia de la app** (como WhatsApp, con su diseño): **tocar** el corazón = foto; **mantener** = video de hasta **1 minuto** en 720p, con un **anillo de corazones** que se llena, el tiempo arriba y el borde rojo mientras graba. Botón para la cámara de adelante y para la galería. Si no hay permiso, se abre la cámara normal del celular.
 - **Videos en el chat:** burbuja con la imagen del video, ▶ y la duración; se abren en grande con botón para guardarlos. También se pueden enviar videos de la galería (hasta 1 minuto y 20 MB). En la **Papelera** hay filtro "Videos".
 - **Fotos en HD:** 1920 px (antes 1600), unos 0,3–0,7 MB cada una.
 - **Arreglado: al abrir una foto se veía cortada y con barra para bajar** (sobre todo en el computador). Ahora la foto (o el video) cabe siempre entera y centrada; tocarla hace zoom. Lo mismo en la vista previa antes de enviar.
-- **Nombre "Mi Amorcito 💞" para los dos:** se pone con `supabase/04_nombres.sql` (SQL Editor → Run). Los botones para entrar siguen diciendo "Soy Jampier" / "Soy Estrellita".
+- **Nombres nuevos (se ponen con `supabase/04_nombres.sql` → SQL Editor → Run):** Jampier ve a Estrellita como **"Mi Esposita🥰💞"** y Estrellita ve a Jampier como **"Mi Esposito🥰💞"**. Como arriba del chat sale el nombre de la OTRA persona, "Mi Esposita" queda guardado en la cuenta de Estrellita y "Mi Esposito" en la de Jampier. (Primero se pidió "Mi Amorcito 💞" para los dos y luego se cambió a estos.) Los botones para entrar siguen diciendo "Soy Jampier" / "Soy Estrellita".
 - ⚠️ **Antes de usar videos, ejecuta otra vez `supabase/01_estructura.sql`** (agrega el tipo "video", el depósito acepta MP4/WebM/MOV y sube a 25 MB por archivo). Opcional: volver a publicar la función `enviar-push` para que los avisos con texto digan "🎥 Video".
 - Pruebas nuevas: `npm run prueba:camara` (cámara y micrófono simulados: foto, video, visor, ícono y foto de perfil) y la sección 20 de la base de datos. En total: 613 pruebas, todas bien (incluidos sus dos celulares).
 
