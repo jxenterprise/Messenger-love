@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 9:45 p. m., hora de Colombia) · versión v1.15:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app** (tocar = foto, mantener = video de hasta 1 minuto), notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos), y **la foto de ustedes** como ícono de la app, logo de todas las pantallas y foto de perfil. ⚠️ **Falta que JX haga 2 cosas en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso **los videos no se envían**) y ejecutar `supabase/04_nombres.sql` (los nombres "Mi Esposita🥰💞" y "Mi Esposito🥰💞"). Ver [Novedades](#novedades).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 9:45 p. m., hora de Colombia) · versión v1.15:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app** (tocar = foto, mantener = video de hasta 1 minuto), notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos), y **la foto de ustedes** como ícono de la app, logo de todas las pantallas y foto de perfil. ✅ **Supabase al día (1 dic, ~10:30 p. m.):** `01_estructura.sql` y `04_nombres.sql` ejecutados, `enviar-push` republicada, los dos celulares en v1.15. No queda nada pendiente. Ver [Novedades](#novedades).
 
 ---
 
