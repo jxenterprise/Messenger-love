@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:10 p. m., hora de Colombia) · versión v1.17:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app**, notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos, guarda 30 días y se puede vaciar), **Ajustes → Espacio** con cuánto usan ("Usan 120 MB de 1 GB 💾") y un **aviso cuando llegan al 80 %**, y **la foto de ustedes** como ícono, logo y foto de perfil. ⚠️ **Falta que JX haga 1 cosa en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso, "Espacio" dice "Falta actualizar Supabase" y no se puede vaciar la Papelera; lo demás funciona igual). Ver [Novedades](#novedades).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:10 p. m., hora de Colombia) · versión v1.17:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app**, notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos, guarda 30 días y se puede vaciar), **Ajustes → Espacio** con cuánto usan ("Usan 120 MB de 1 GB 💾") y un **aviso cuando llegan al 80 %**, y **la foto de ustedes** como ícono, logo y foto de perfil. ✅ **Supabase al día (1 dic, ~6:20 p. m.):** el SQL de la v1.17 ya está ejecutado. No queda nada pendiente. Ver [Novedades](#novedades).
 
 ---
 
