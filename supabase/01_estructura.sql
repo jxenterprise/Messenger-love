@@ -13,6 +13,8 @@
 --      y nunca puede existir una tercera cuenta.
 --   5. Funciones seguras para leído/entregado, reacciones, editar y borrar.
 --   6. Tiempo real (canal privado "pareja-eyj") y bucket privado "media".
+--   7. Papelera: vaciarla para los dos, limpieza sola a los 30 días y el
+--      espacio usado (para Ajustes y el aviso del 80 %).
 -- ============================================================================
 
 
@@ -910,6 +912,102 @@ revoke execute on function public.vaciar_chat() from public, anon;
 grant execute on function public.vaciar_chat() to authenticated;
 revoke execute on function privado.archivo_en_uso(text) from public, anon;
 grant execute on function privado.archivo_en_uso(text) to authenticated;
+
+
+-- ============================================================================
+-- 10) PAPELERA Y ESPACIO (v1.17)
+-- ----------------------------------------------------------------------------
+--  · vaciar_papelera(): borra DE VERDAD todo lo que está en la Papelera (sin
+--    tocar el chat). Cualquiera de los dos puede hacerlo, y queda registrado
+--    quién y cuándo (la Papelera lo muestra: es de los dos, nada a escondidas).
+--  · limpiar_papelera_vieja(): borra lo eliminado hace más de 30 días. La app
+--    la llama sola una vez al día, al abrir.
+--  · Las dos devuelven las rutas de las fotos, videos y notas de voz para que
+--    la app las borre del depósito (Supabase no deja borrar archivos desde SQL).
+--  · espacio_usado(): cuánto ocupan los archivos, la base de datos y la
+--    Papelera (para Ajustes y el aviso de "ya casi se llena").
+-- ============================================================================
+alter table public.chat_estado add column if not exists papelera_vaciada_en timestamptz;
+alter table public.chat_estado add column if not exists papelera_vaciada_por uuid references public.perfiles (id) on delete set null;
+
+create or replace function public.vaciar_papelera()
+returns text[]
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  rutas text[];
+begin
+  if not privado.es_miembro() then
+    raise exception 'No autorizado.';
+  end if;
+  with borrados as (
+    delete from public.mensajes where borrado returning media_path
+  )
+  select coalesce(array_agg(media_path) filter (where media_path is not null), '{}')
+    into rutas
+    from borrados;
+  insert into public.chat_estado (id, papelera_vaciada_en, papelera_vaciada_por)
+  values (true, now(), auth.uid())
+  on conflict (id) do update
+     set papelera_vaciada_en = excluded.papelera_vaciada_en,
+         papelera_vaciada_por = excluded.papelera_vaciada_por;
+  return rutas;
+end;
+$$;
+
+-- ✏️ Los días que dura algo en la Papelera (cambiarlo también en web/js/config.js: DIAS_PAPELERA)
+create or replace function public.limpiar_papelera_vieja()
+returns text[]
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  rutas text[];
+begin
+  if not privado.es_miembro() then
+    raise exception 'No autorizado.';
+  end if;
+  with borrados as (
+    delete from public.mensajes
+     where borrado and (borrado_en is null or borrado_en < now() - interval '30 days')
+    returning media_path
+  )
+  select coalesce(array_agg(media_path) filter (where media_path is not null), '{}')
+    into rutas
+    from borrados;
+  return rutas;
+end;
+$$;
+
+create or replace function public.espacio_usado()
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  if not privado.es_miembro() then
+    raise exception 'No autorizado.';
+  end if;
+  return jsonb_build_object(
+    'archivos_bytes', coalesce((select sum((o.metadata ->> 'size')::bigint) from storage.objects o), 0),
+    'archivos', (select count(*) from storage.objects),
+    'base_bytes', pg_database_size(current_database()),
+    -- La Papelera: lo mismo que se ve en /papelera (lo eliminado en los últimos 30 días)
+    'papelera', (select count(*) from public.mensajes
+                  where borrado and borrado_en is not null and borrado_en >= now() - interval '30 days'),
+    'papelera_bytes', coalesce((
+      select sum((o.metadata ->> 'size')::bigint)
+        from public.mensajes m
+        join storage.objects o on o.bucket_id = 'media' and o.name = m.media_path
+       where m.borrado
+    ), 0)
+  );
+end;
+$$;
+
+revoke execute on function public.vaciar_papelera(), public.limpiar_papelera_vieja(), public.espacio_usado() from public, anon;
+grant execute on function public.vaciar_papelera(), public.limpiar_papelera_vieja(), public.espacio_usado() to authenticated;
 
 
 -- ============================================================================

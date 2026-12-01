@@ -342,3 +342,23 @@
 .papelera-pie p {
   margin: 0;
 }
+
+/* ---------- Vaciar la Papelera y "se borra en N días" (v1.17) ---------- */
+#vaciar-papelera {
+  margin: 0 0 14px;
+}
+.papelera-vaciada {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--tinta-tenue);
+  text-align: center;
+}
+.eliminado .pie .se-borra {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.eliminado .pie .se-borra.pronto {
+  color: var(--peligro);
+  font-weight: 700;
+}

@@ -192,6 +192,24 @@ export function base64UrlABytes(texto) {
 }
 
 /** Detecta errores de red (sin internet, servidor caído, tiempo agotado). */
+/** Tamaño legible en español: "850 KB", "4,2 MB", "120 MB", "1 GB". */
+export function tamanoTexto(bytes) {
+  const b = Math.max(0, Number(bytes) || 0);
+  const KB = 1024;
+  const MB = KB * 1024;
+  const GB = MB * 1024;
+  const numero = (n) => (n >= 10 || Number.isInteger(n) ? String(Math.round(n)) : n.toFixed(1).replace('.', ',').replace(/,0$/, ''));
+  if (b >= GB) return `${numero(b / GB)} GB`;
+  if (b >= MB) return `${numero(b / MB)} MB`;
+  if (b >= KB) return `${Math.round(b / KB)} KB`;
+  return b ? '1 KB' : '0 MB';
+}
+
+/** ¿Supabase todavía no tiene una función nueva? (falta ejecutar otra vez 01_estructura.sql) */
+export function faltaActualizarSupabase(error) {
+  return error?.code === 'PGRST202' || error?.code === '42883' || /could not find the function/i.test(String(error?.message || ''));
+}
+
 export function esErrorDeRed(error) {
   if (!navigator.onLine) return true;
   if (!error) return false;

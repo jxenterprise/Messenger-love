@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 5:30 p. m., hora de Colombia) · versión v1.16:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app** (tocar = foto, mantener = video de hasta 1 minuto), notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos), **la foto de ustedes** como ícono, logo y foto de perfil, y **"Vaciar para los dos" deja el almacenamiento en 0** (borra también los archivos que hubieran quedado sueltos). ✅ **Supabase al día (1 dic, ~5:10 p. m.):** `01_estructura.sql` y `04_nombres.sql` ejecutados, `enviar-push` republicada, los dos celulares actualizados. No queda nada pendiente (la v1.16 no necesita SQL nuevo). Ver [Novedades](#novedades).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:10 p. m., hora de Colombia) · versión v1.17:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app**, notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos, guarda 30 días y se puede vaciar), **Ajustes → Espacio** con cuánto usan ("Usan 120 MB de 1 GB 💾") y un **aviso cuando llegan al 80 %**, y **la foto de ustedes** como ícono, logo y foto de perfil. ⚠️ **Falta que JX haga 1 cosa en Supabase:** volver a ejecutar `supabase/01_estructura.sql` (sin eso, "Espacio" dice "Falta actualizar Supabase" y no se puede vaciar la Papelera; lo demás funciona igual). Ver [Novedades](#novedades).
 
 ---
 
@@ -254,7 +254,9 @@ Cuando pegan la dirección `.pages.dev` en WhatsApp, Telegram, Facebook, Messeng
 Cuando alguno elimina un mensaje con **Eliminar para los dos**, desaparece del chat… pero no se destruye: queda guardado en la **Papelera**, una página aparte en la misma dirección, [`/papelera`](https://messenger-estrellita-jampier-18.pages.dev/papelera).
 
 - **Se abre** desde el menú ⋮ del chat → **Papelera**, o desde **Ajustes → Mensajes → Papelera**. También escribiendo la dirección.
-- **Muestra**, de lo más reciente a lo más viejo: quién escribió el mensaje, qué día y a qué hora lo envió, **qué día y a qué hora lo eliminó**, y **qué decía**. Sirve con todo lo que manda el chat: **texto, fotos, notas de voz y "Te extraño"**. (Videos el chat todavía no manda, así que no hay.) Se puede filtrar por persona.
+- **Muestra**, de lo más reciente a lo más viejo: quién escribió el mensaje, qué día y a qué hora lo envió, **qué día y a qué hora lo eliminó**, y **qué decía**. Sirve con todo lo que manda el chat: **texto, fotos, videos, notas de voz y "Te extraño"**. Se puede filtrar por persona.
+- **Dura 30 días** (v1.17): cada mensaje dice "Se borra en 12 días", y pasado ese plazo se borra solo, de verdad, con su foto o video (la app lo hace al abrirla, una vez al día). Así la Papelera no se llena para siempre.
+- **Vaciar la Papelera** (v1.17): botón en la Papelera y en **Ajustes → Mensajes**. Con doble confirmación borra de verdad todo lo que hay en la Papelera, **para los dos**, y **el chat no se toca**. Queda a la vista quién la vació y cuándo ("Jampier vació la Papelera hoy a las 6:00 p. m."), y en el chat desaparecen también los avisos "Se eliminó este mensaje".
 - **Fotos en grande:** toca una foto (o haz clic en el computador) y se abre en pantalla completa. Arriba a la derecha está el botón **Descargar**: en el celular abre el menú del sistema ("Guardar imagen" en iPhone, guardar en la galería en Android) y en el computador la descarga directo, con un nombre como `Foto_eliminada_Messenger_Estrellita_y_Jampier_20261113_094145.webp`. Se cierra con la ✕, con el botón "atrás" del celular o con Esc.
 - **Filtros:** **Qué ver** (Todo / Textos / Fotos / Audios; solo salen los tipos que haya) y **De quién** (Todos / Míos / los de tu pareja). Se pueden combinar, por ejemplo "Fotos" + "Estrellita".
 - **Solo lo eliminado desde el 10 de noviembre de 2026** (v1.9). Antes, "eliminar para los dos" destruía el texto en el momento, así que de esos mensajes no queda nada que mostrar y la Papelera no los incluye (en el chat siguen saliendo como "Se eliminó este mensaje"). Supabase gratis no guarda copias de seguridad, así que tampoco se pueden recuperar de otra forma.
@@ -283,13 +285,13 @@ Cuando alguno elimina un mensaje con **Eliminar para los dos**, desaparece del c
 | Recurso (Supabase Free) | Límite | En la práctica |
 |---|---|---|
 | Base de datos | 500 MB | Cientos de miles de mensajes de texto |
-| Archivos | 1 GB | Unas 2.000 fotos en HD, o unos 120 minutos de video (≈ 8 MB por minuto), o unas 70 horas de notas de voz. **Los videos son lo que más llena**: si se acerca el límite, "Vaciar todo el chat" libera espacio |
+| Archivos | 1 GB | Unas 2.000 fotos en HD, o unos 120 minutos de video (≈ 8 MB por minuto), o unas 70 horas de notas de voz. **Los videos son lo que más llena**: la app avisa al 80 %, y "Vaciar la Papelera" o "Vaciar todo el chat" liberan espacio |
 | Tamaño por archivo | 50 MB (la app usa máximo 25 MB) | Los videos de la app pesan unos 6–8 MB |
 | Transferencia | 5 GB al mes | De sobra para 2 personas (las fotos se guardan en el celular después de verlas) |
 | Funciones | 500.000 al mes | Cada mensaje usa 1 |
 | Tiempo real | 2 millones de mensajes y 200 conexiones | De sobra |
 
-Cloudflare Pages: gratis, sin límite de visitas. Para ver el consumo: Supabase → **Organization** → **Usage**. Si algún día se llena, el plan Pro de Supabase cuesta alrededor de US$25 al mes (revisa el precio actual en su página antes de decidir).
+Cloudflare Pages: gratis, sin límite de visitas. Para ver el consumo: en la app, **Ajustes → Espacio** (fotos/videos/audios y mensajes, con medidor), o en Supabase → **Organization** → **Usage** (se actualiza con algo de retraso). Si algún día se llena, el plan Pro de Supabase cuesta alrededor de US$25 al mes (revisa el precio actual en su página antes de decidir).
 
 ---
 
@@ -364,6 +366,16 @@ Desde la v1.13 el ícono es **la foto de los dos con un corazón ❤️** (las c
 ## Novedades
 
 Numeración: **v1.0, v1.1, v1.2 … hasta v1.50; después v2.0**. Las primeras versiones tenían otro número; aquí van con los dos.
+
+**v1.17 · martes 1 de diciembre de 2026, 6:10 p. m. — Espacio, vaciar la Papelera y Papelera de 30 días**
+- **Ajustes → Espacio:** cuánto usan en fotos, videos y notas de voz ("Usan 120 MB de 1 GB 💾 (12 %)") y en mensajes (de 500 MB), con un medidor lila que se pone rojo desde el 80 %.
+- **Vaciar la Papelera:** en la Papelera y en Ajustes → Mensajes. Borra de verdad lo eliminado (con sus fotos, videos y audios), para los dos, sin tocar el chat. Doble confirmación, y queda a la vista quién y cuándo la vació.
+- **La Papelera se limpia sola:** lo eliminado dura 30 días (cada mensaje dice cuántos le quedan) y después se borra de verdad, solo.
+- **Aviso al 80 %:** una vez al día, si ya usan el 80 % del espacio, sale "Ya casi se llena el espacio 💾" con lo que usan y el botón "Ver el espacio". Nunca sale encima del PIN.
+- Al eliminar un mensaje, el aviso ahora dice que queda **30 días** en la Papelera.
+- ⚠️ **Hay que volver a ejecutar `supabase/01_estructura.sql`** (agrega `vaciar_papelera`, `limpiar_papelera_vieja`, `espacio_usado` y quién vació la Papelera). No borra nada.
+- Pruebas nuevas: `prueba_espacio.mjs` (27) y la sección 21 de `prueba_sql.mjs` (203 en total).
+- Los números (1 GB, 500 MB, 80 %, 30 días) están en `web/js/config.js` con ✏️, por si algún día cambian de plan.
 
 **v1.16 · martes 1 de diciembre de 2026, 5:30 p. m. — Vaciar deja el almacenamiento en 0**
 - **"Vaciar para los dos" ahora hace limpieza a fondo:** además de borrar los mensajes (con la Papelera) y sus fotos, videos y notas de voz, revisa todo el depósito de archivos de Supabase y borra lo que haya quedado suelto: un envío que se cortó a mitad, un borrado que falló por la señal, fotos de perfil viejas. Así el almacenamiento vuelve a 0 (solo quedan las fotos de perfil actuales).

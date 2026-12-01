@@ -2519,6 +2519,30 @@ button.opcion:hover {
 .opcion.bloque .segmentos {
   margin-top: 10px;
 }
+/* Medidor de espacio (Ajustes → Espacio): lila; rojo suave desde el 80 % */
+.medidor {
+  height: 10px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--acento-suave);
+}
+.medidor > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--lila), var(--acento));
+  transition: width 0.6s ease;
+}
+.medidor.lleno > span {
+  background: linear-gradient(90deg, var(--corazon), var(--peligro));
+}
+@media (prefers-reduced-motion: reduce) {
+  .medidor > span {
+    transition: none;
+  }
+}
 .perfil-ajustes {
   display: flex;
   align-items: center;

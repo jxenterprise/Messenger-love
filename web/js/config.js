@@ -38,7 +38,15 @@ export const CONFIG = {
   // Versión visible debajo de "Nuestro rincón privado" (v1.4).
   // Numeración: 1.0, 1.1, 1.2 … hasta 1.50; después pasa a 2.0.
   // ✏️ Súbela en cada entrega (y también VERSION en web/sw.js).
-  VERSION: '1.16',
+  VERSION: '1.17',
+
+  // Espacio de Supabase (plan gratis). ✏️ Si cambian de plan, se cambian aquí.
+  LIMITE_ARCHIVOS_MB: 1024, // fotos, videos y notas de voz: 1 GB
+  LIMITE_BASE_MB: 500, // los mensajes (base de datos): 500 MB
+  AVISO_ESPACIO: 0.8, // al 80 % sale el aviso "Ya casi se llena el espacio"
+  // ✏️ Días que dura algo en la Papelera antes de borrarse solo.
+  // (Si se cambia, cambiar también '30 days' en supabase/01_estructura.sql → limpiar_papelera_vieja.)
+  DIAS_PAPELERA: 30,
 };
 
 /* --------------------------------------------------------------------------

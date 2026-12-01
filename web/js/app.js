@@ -12,7 +12,7 @@ import { borrarPin, guardarPin, tienePin, verificarPin } from './candado.js';
 import { comprimirImagen } from './media.js';
 import { datosSuscripcion, desuscribir, estadoPermiso, soportaPush, suscribir } from './notificaciones.js';
 import { abrirCapa, aviso, cerrarTodasLasCapas, confirmar, crearElemento, dialogo, hoja, prepararSonido } from './interfaz.js';
-import { $, escaparHtml, esErrorDeRed, plataforma, retrasar, vibrar } from './utilidades.js';
+import { $, escaparHtml, esErrorDeRed, esperar, faltaActualizarSupabase, plataforma, retrasar, tamanoTexto, vibrar } from './utilidades.js';
 import * as chat from './chat.js';
 import { BackendDemo } from './backend-demo.js';
 import { BackendSupabase } from './backend-supabase.js';
@@ -696,6 +696,8 @@ async function entrarConUsuario(usuario, { recienEntrado = false } = {}) {
   aplicarFondo(local.leer('fondo', 'corazones'));
   // Ajustes y avisos tal como se dejaron (desde la nube si hace falta)
   sincronizarPreferencias().catch((error) => console.warn('No se pudieron recuperar los ajustes:', error));
+  // Una vez al día: Papelera de más de 30 días y aviso si ya casi se llena el espacio
+  revisionDiaria().catch((error) => console.warn('No se pudo hacer la revisión diaria:', error));
 
   if (recienEntrado) {
     desbloquear();
@@ -949,7 +951,167 @@ function abrirCambioDePin() {
 const segmento = (valor, ic, texto, actual) =>
   `<button type="button" data-valor="${valor}" aria-pressed="${String(valor) === String(actual)}">${icono(ic)}${texto}</button>`;
 
-function abrirAjustes() {
+/* ==========================================================================
+   Espacio y Papelera (v1.17)
+   ========================================================================== */
+const MB = 1024 * 1024;
+
+/** Qué tan lleno está cada espacio (0 a 1). */
+function proporcionesEspacio(uso) {
+  return {
+    archivos: uso.archivosBytes / (CONFIG.LIMITE_ARCHIVOS_MB * MB),
+    base: uso.baseBytes / (CONFIG.LIMITE_BASE_MB * MB),
+  };
+}
+
+const porcentaje = (p) => `${Math.min(100, Math.round(p * 100))} %`;
+
+/** Llena los medidores de Ajustes: "Usan 120 MB de 1 GB 💾". */
+async function pintarEspacio(panel) {
+  const texto = (clave, valor) => {
+    const nodo = panel.querySelector(`[data-espacio="${clave}"]`);
+    if (nodo) nodo.textContent = valor;
+  };
+  let uso;
+  try {
+    uso = await backend.espacioUsado();
+  } catch (error) {
+    const motivo = faltaActualizarSupabase(error)
+      ? 'Falta actualizar Supabase: ejecuta otra vez supabase/01_estructura.sql.'
+      : esErrorDeRed(error)
+        ? 'Sin conexión: no se pudo calcular.'
+        : 'No se pudo calcular ahora.';
+    texto('archivos', motivo);
+    texto('base', motivo);
+    return;
+  }
+  const p = proporcionesEspacio(uso);
+  const medir = (clave, usado, limiteMb, proporcion) => {
+    texto(clave, `Usan ${tamanoTexto(usado)} de ${tamanoTexto(limiteMb * MB)} 💾 (${porcentaje(proporcion)})`);
+    const medidor = panel.querySelector(`[data-medidor="${clave}"]`);
+    if (!medidor) return;
+    medidor.querySelector('span').style.width = `${Math.min(100, Math.max(proporcion > 0 ? 1 : 0, proporcion * 100))}%`;
+    medidor.setAttribute('aria-valuenow', String(Math.min(100, Math.round(proporcion * 100))));
+    medidor.classList.toggle('lleno', proporcion >= CONFIG.AVISO_ESPACIO);
+  };
+  medir('archivos', uso.archivosBytes, CONFIG.LIMITE_ARCHIVOS_MB, p.archivos);
+  medir('base', uso.baseBytes, CONFIG.LIMITE_BASE_MB, p.base);
+  texto(
+    'papelera',
+    uso.papelera
+      ? `${uso.papelera === 1 ? '1 mensaje eliminado' : `${uso.papelera} mensajes eliminados`}${uso.papeleraBytes ? ` · ${tamanoTexto(uso.papeleraBytes)}` : ''}. Se borra para los dos; el chat no se toca.`
+      : 'La Papelera está vacía.',
+  );
+}
+
+/**
+ * Vacía la Papelera PARA LOS DOS, con doble confirmación.
+ * @returns {Promise<boolean>} true si se vació
+ */
+async function vaciarLaPapelera() {
+  const pareja = ctx.pareja()?.nombre || 'tu amor';
+  let cuantos = null;
+  try {
+    cuantos = (await backend.espacioUsado()).papelera;
+  } catch {
+    /* sin el dato igual se puede intentar */
+  }
+  if (cuantos === 0) {
+    aviso('La Papelera ya está vacía');
+    return false;
+  }
+  const si = await confirmar({
+    titulo: '¿Vaciar la Papelera?',
+    texto: `Se borran de verdad ${cuantos ? `los ${cuantos} mensajes eliminados` : 'los mensajes eliminados'}, con sus fotos, videos y notas de voz, para los dos. El chat no se toca. ${pareja} va a ver en la Papelera que la vaciaste.`,
+    aceptar: 'Vaciar',
+    peligro: true,
+  });
+  if (!si) return false;
+  const seguro = await confirmar({
+    titulo: '¿Segurísimo? 🥺',
+    texto: 'Lo que está en la Papelera no se va a poder recuperar.',
+    aceptar: 'Vaciar la Papelera',
+    cancelar: 'No, mejor no',
+    peligro: true,
+  });
+  if (!seguro) return false;
+  const quitar = aviso('Vaciando la Papelera…', { duracion: 0 });
+  try {
+    await backend.vaciarPapelera();
+    // Hora del servidor: así los dos celulares quitan lo mismo del chat
+    const { vaciadaEn } = await backend.estadoPapelera().catch(() => ({}));
+    chat.aplicarPapeleraVaciada(vaciadaEn || new Date().toISOString());
+    quitar?.();
+    aviso('Listo: la Papelera quedó vacía 🧹');
+    return true;
+  } catch (error) {
+    quitar?.();
+    aviso(
+      faltaActualizarSupabase(error)
+        ? 'Falta actualizar Supabase: ejecuta otra vez supabase/01_estructura.sql.'
+        : esErrorDeRed(error)
+          ? 'Necesitas internet para vaciar la Papelera.'
+          : error?.message || 'No se pudo vaciar la Papelera.',
+    );
+    return false;
+  }
+}
+
+/** Espera (hasta unos minutos) a que el chat esté a la vista: sin PIN, sin paneles abiertos. */
+function esperarChatALaVista(maxMs = 10 * 60000) {
+  return new Promise((resolver) => {
+    const inicio = Date.now();
+    const revisar = () => {
+      if (ctx.puedeLeer()) return resolver(true);
+      if (!ctx.yo || Date.now() - inicio > maxMs) return resolver(false);
+      setTimeout(revisar, 2000);
+    };
+    revisar();
+  });
+}
+
+/**
+ * Una vez al día, al abrir: borra lo que lleva más de 30 días en la Papelera
+ * y, si el espacio pasa del 80 %, avisa "Ya casi se llena el espacio".
+ */
+async function revisionDiaria() {
+  const yo = ctx.yo;
+  const clave = `revision-diaria:${yo}`;
+  const hoy = new Date().toDateString();
+  if (!yo || local.leer(clave, '') === hoy) return;
+  await esperar(4000); // que primero cargue el chat
+  if (ctx.yo !== yo) return;
+  try {
+    await backend.limpiarPapeleraVieja();
+    chat.quitarSalidosDeLaPapelera();
+  } catch (error) {
+    if (esErrorDeRed(error)) return; // sin señal: se intenta la próxima vez
+  }
+  let uso;
+  try {
+    uso = await backend.espacioUsado();
+  } catch (error) {
+    if (!esErrorDeRed(error)) local.guardar(clave, hoy); // falta el SQL: no insistir hoy
+    return;
+  }
+  local.guardar(clave, hoy);
+  const p = proporcionesEspacio(uso);
+  if (Math.max(p.archivos, p.base) < CONFIG.AVISO_ESPACIO) return;
+  if (!(await esperarChatALaVista()) || ctx.yo !== yo) return;
+  const enArchivos = p.archivos >= p.base;
+  const queUsan = enArchivos
+    ? `${tamanoTexto(uso.archivosBytes)} de ${tamanoTexto(CONFIG.LIMITE_ARCHIVOS_MB * MB)} en fotos, videos y notas de voz (${porcentaje(p.archivos)})`
+    : `${tamanoTexto(uso.baseBytes)} de ${tamanoTexto(CONFIG.LIMITE_BASE_MB * MB)} en mensajes (${porcentaje(p.base)})`;
+  const ver = await confirmar({
+    titulo: 'Ya casi se llena el espacio 💾',
+    texto: `Usan ${queUsan}. Para liberar espacio pueden vaciar la Papelera${uso.papeleraBytes ? ` (${tamanoTexto(uso.papeleraBytes)})` : ''} o vaciar el chat.`,
+    aceptar: 'Ver el espacio',
+    cancelar: 'Ahora no',
+  });
+  if (ver) abrirAjustes('espacio');
+}
+
+function abrirAjustes(irA = '') {
   const yo = ctx.miPerfil();
   const pareja = ctx.pareja();
   const tema = local.leer('tema', 'auto');
@@ -1006,13 +1168,25 @@ function abrirAjustes() {
           </div>
         </section>
 
-        ${
-          VISTA_PREVIA
-            ? ''
-            : `<section class="seccion-ajustes"><h3>Mensajes</h3><div class="grupo-ajustes">
-                <button type="button" class="opcion" data-accion="papelera">${icono('historial')}<span class="textos"><strong>Papelera</strong><span>Lo que eliminen del chat queda guardado aquí, y los dos pueden verlo.</span></span>${icono('derecha', 'flecha')}</button>
-              </div></section>`
-        }
+        <section class="seccion-ajustes"><h3>Mensajes</h3><div class="grupo-ajustes">
+          ${
+            VISTA_PREVIA
+              ? ''
+              : `<button type="button" class="opcion" data-accion="papelera">${icono('historial')}<span class="textos"><strong>Papelera</strong><span>Lo que eliminen del chat queda aquí ${CONFIG.DIAS_PAPELERA} días, y los dos pueden verlo. Después se borra solo.</span></span>${icono('derecha', 'flecha')}</button>`
+          }
+          <button type="button" class="opcion peligro" data-accion="vaciar-papelera">${icono('basura')}<span class="textos"><strong>Vaciar la Papelera</strong><span data-espacio="papelera">Borra de verdad lo eliminado, para los dos. El chat no se toca.</span></span></button>
+        </div></section>
+
+        <section class="seccion-ajustes" id="seccion-espacio"><h3>Espacio</h3><div class="grupo-ajustes">
+          <div class="opcion bloque espacio">
+            <span class="textos"><strong>Fotos, videos y notas de voz</strong><span data-espacio="archivos">Calculando…</span></span>
+            <div class="medidor" data-medidor="archivos" role="progressbar" aria-label="Espacio de fotos, videos y notas de voz" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+          </div>
+          <div class="opcion bloque espacio">
+            <span class="textos"><strong>Mensajes</strong><span data-espacio="base">Calculando…</span></span>
+            <div class="medidor" data-medidor="base" role="progressbar" aria-label="Espacio de los mensajes" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+          </div>
+        </div></section>
 
         <section class="seccion-ajustes">
           <h3>Seguridad</h3>
@@ -1049,6 +1223,8 @@ function abrirAjustes() {
   const cerrar = abrirCapa(panel, () => ctx.alCerrarPanel());
   ctx.alAbrirPanel();
   chat.pintarAvatar(panel.querySelector('#avatar-ajustes'), yo);
+  pintarEspacio(panel);
+  if (irA === 'espacio') setTimeout(() => panel.querySelector('#seccion-espacio')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
 
   // Nombre
   const campoNombre = panel.querySelector('#nombre-ajustes');
@@ -1127,6 +1303,9 @@ function abrirAjustes() {
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     if (accion === 'foto') $('#selector-avatar').click();
     else if (accion === 'papelera') chat.irAPapelera();
+    else if (accion === 'vaciar-papelera') {
+      if (await vaciarLaPapelera()) pintarEspacio(panel);
+    }
     else if (accion === 'cambiar-pin') abrirCambioDePin();
     else if (accion === 'bloquear') {
       cerrar();

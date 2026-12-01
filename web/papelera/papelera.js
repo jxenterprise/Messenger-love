@@ -7,8 +7,9 @@
 
    Importante: esta página es de LOS DOS, no de uno solo. Los dos entran igual
    y ven exactamente lo mismo; por eso el chat avisa, al eliminar, que el
-   mensaje queda guardado aquí. Para que no quede nada está "Vaciar todo el
-   chat", que sí borra de verdad.
+   mensaje queda guardado aquí. Lo eliminado dura 30 días y luego se borra
+   solo; cualquiera de los dos puede vaciarla antes (v1.17), y queda a la
+   vista quién y cuándo la vació.
 
    Seguridad: la base de datos solo deja leer mensajes a las 2 cuentas (RLS).
    Además, si este dispositivo tiene PIN, aquí se pide igual que en el chat.
@@ -18,16 +19,17 @@ import { BackendDemo } from '../js/backend-demo.js';
 import { BackendSupabase } from '../js/backend-supabase.js';
 import { icono, pintarIconos } from '../js/iconos.js';
 import { esperaRestante, tienePin, verificarPin } from '../js/candado.js';
-import { abrirVisor } from '../js/interfaz.js';
+import { abrirVisor, aviso, confirmar } from '../js/interfaz.js';
 // Foto de perfil de los dos (la misma que usa el chat cuando alguien no tiene foto propia)
 const PERFIL_PAREJA = new URL('../img/Juntos/Perfil_Estrellita_y_Jampier.webp', import.meta.url).href;
-import { $, claveDia, duracionTexto, escaparHtml, esErrorDeRed, etiquetaDia, fechaCompleta, hora, textoConEnlaces } from '../js/utilidades.js';
+import { $, claveDia, duracionTexto, escaparHtml, esErrorDeRed, etiquetaDia, faltaActualizarSupabase, fechaCompleta, hora, textoConEnlaces } from '../js/utilidades.js';
 
 const estado = {
   backend: null,
   yo: null,
   perfiles: new Map(),
   borrados: [],
+  vaciada: { vaciadaEn: null, vaciadaPor: null }, // quién y cuándo la vació por última vez
   filtro: 'todos', // de quién: 'todos' | 'mios' | id de la pareja
   tipo: 'todo', // qué ver: 'todo' | 'textos' | 'fotos' | 'audios'
 };
@@ -50,6 +52,15 @@ const pantallas = ['estado-cargando', 'estado-sin-sesion', 'estado-pin', 'estado
 /** Muestra una sola sección y esconde las demás. */
 function mostrar(id) {
   for (const p of pantallas) $(`#${p}`).hidden = p !== id;
+}
+
+const DIA_MS = 86400000;
+
+/** "Se borra en 12 días" / "Se borra mañana" / "Se borra hoy" (a los 30 días de eliminado). */
+function seBorra(iso) {
+  const dias = Math.ceil((Date.parse(iso) + CONFIG.DIAS_PAPELERA * DIA_MS - Date.now()) / DIA_MS);
+  if (dias <= 1) return { texto: dias <= 0 ? 'Se borra hoy' : 'Se borra mañana', pronto: true };
+  return { texto: `Se borra en ${dias} días`, pronto: dias <= 3 };
 }
 
 function nombreDe(id) {
@@ -150,21 +161,84 @@ function pedirPin() {
 async function cargar() {
   mostrar('estado-cargando');
   try {
-    const [perfiles, borrados] = await Promise.all([estado.backend.cargarPerfiles(), estado.backend.cargarBorrados()]);
+    const [perfiles, borrados, vaciada] = await Promise.all([
+      estado.backend.cargarPerfiles(),
+      estado.backend.cargarBorrados(),
+      // Si Supabase todavía no tiene la v1.17, simplemente no se muestra
+      estado.backend.estadoPapelera().catch(() => ({ vaciadaEn: null, vaciadaPor: null })),
+    ]);
     estado.perfiles = new Map(perfiles.map((p) => [p.id, p]));
-    estado.borrados = borrados.filter((m) => m.borrado_en); // lo eliminado antes de la papelera no tiene nada que mostrar
+    estado.vaciada = vaciada;
+    const limite = Date.now() - CONFIG.DIAS_PAPELERA * DIA_MS;
+    // Lo eliminado antes de la papelera no tiene nada que mostrar, y lo de más
+    // de 30 días ya se está borrando (la app lo limpia una vez al día)
+    estado.borrados = borrados.filter((m) => m.borrado_en && Date.parse(m.borrado_en) >= limite);
   } catch (error) {
     return fallo(error);
   }
 
   const total = estado.borrados.length;
   $('#resumen').textContent = total === 0 ? 'Nada eliminado' : total === 1 ? '1 mensaje eliminado' : `${total} mensajes eliminados`;
+  pintarQuienVacio();
   if (!total) return mostrar('estado-vacio');
 
   pintarFiltrosTipo();
   pintarFiltros();
   pintarLista();
   mostrar('estado-lista');
+}
+
+/** "Jampier vació la Papelera el lunes a las 3:00 p. m." (a la vista de los dos). */
+function pintarQuienVacio() {
+  const { vaciadaEn, vaciadaPor } = estado.vaciada || {};
+  const texto = vaciadaEn
+    ? `${vaciadaPor === estado.yo ? 'Tú vaciaste' : `${nombreDe(vaciadaPor)} vació`} la Papelera ${cuandoDia(vaciadaEn)} a las ${hora(vaciadaEn)}`.replace(/\.?$/, '.')
+    : '';
+  for (const id of ['vaciada-por', 'vaciada-por-lista']) {
+    $(`#${id}`).textContent = texto;
+    $(`#${id}`).hidden = !texto;
+  }
+}
+
+/** Vaciar la Papelera para los dos (doble confirmación). El chat no se toca. */
+async function vaciarPapelera() {
+  const total = estado.borrados.length;
+  const parejaId = [...estado.perfiles.keys()].find((id) => id !== estado.yo);
+  const si = await confirmar({
+    titulo: '¿Vaciar la Papelera?',
+    texto: `Se borran de verdad ${total === 1 ? 'el mensaje eliminado' : `los ${total} mensajes eliminados`}, con sus fotos, videos y notas de voz, para los dos. El chat no se toca. ${nombreDe(parejaId)} va a ver aquí que la vaciaste.`,
+    aceptar: 'Vaciar',
+    peligro: true,
+  });
+  if (!si) return;
+  const seguro = await confirmar({
+    titulo: '¿Segurísimo? 🥺',
+    texto: 'Lo que está en la Papelera no se va a poder recuperar.',
+    aceptar: 'Vaciar la Papelera',
+    cancelar: 'No, mejor no',
+    peligro: true,
+  });
+  if (!seguro) return;
+  const boton = $('#vaciar-papelera');
+  boton.disabled = true;
+  const quitar = aviso('Vaciando la Papelera…', { duracion: 0 });
+  try {
+    await estado.backend.vaciarPapelera();
+    quitar?.();
+    aviso('Listo: la Papelera quedó vacía 🧹');
+    await cargar();
+  } catch (error) {
+    quitar?.();
+    aviso(
+      faltaActualizarSupabase(error)
+        ? 'Falta actualizar Supabase: ejecuta otra vez supabase/01_estructura.sql.'
+        : esErrorDeRed(error)
+          ? 'Necesitas internet para vaciar la Papelera.'
+          : error?.message || 'No se pudo vaciar la Papelera.',
+    );
+  } finally {
+    boton.disabled = false;
+  }
 }
 
 /* ==========================================================================
@@ -266,6 +340,7 @@ function tarjeta(m) {
 
   const enviado = m.creado_en ? `Enviado ${cuandoDia(m.creado_en)} a las ${hora(m.creado_en)}` : '';
   const eliminado = `Eliminado a las ${hora(m.borrado_en)}`;
+  const borra = seBorra(m.borrado_en);
 
   return `
     <article class="eliminado" data-cid="${escaparHtml(m.client_id)}">
@@ -278,6 +353,7 @@ function tarjeta(m) {
         ${cuerpo(m)}
         <div class="pie">
           <span class="marca-borrado">${icono('basura')}${escaparHtml(eliminado)}</span>
+          <span class="se-borra${borra.pronto ? ' pronto' : ''}">${icono('reloj')}${escaparHtml(borra.texto)}</span>
         </div>
       </div>
     </article>`;
@@ -377,6 +453,8 @@ function pintarMedia(raiz) {
 
 /* ========================================================================== */
 $('#reintentar').addEventListener('click', () => (estado.yo ? cargar() : iniciar()));
+$('#vaciar-papelera').addEventListener('click', vaciarPapelera);
+document.querySelectorAll('[data-dias]').forEach((n) => (n.textContent = String(CONFIG.DIAS_PAPELERA)));
 // Tocar una foto (en el celular o con clic en el computador) la abre en grande
 $('#lista').addEventListener('click', (e) => {
   const boton = e.target.closest('.foto-boton');

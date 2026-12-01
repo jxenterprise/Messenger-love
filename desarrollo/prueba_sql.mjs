@@ -485,6 +485,56 @@ ok(Number(deposito[1]) === 26214400, 'y archivos de hasta 25 MB');
 await ja('select borrar_mensaje(%s)', [conVideo[0][0]]);
 ok((await est('select media_path from mensajes where id = %s', [conVideo[0][0]]))[0][0] === `${A}/video.mp4`, 'un video eliminado también queda en la papelera');
 
+console.log('21) Papelera: vaciarla, limpieza a los 30 días y espacio usado (v1.17)');
+await ja('select vaciar_chat()'); // se empieza de cero
+const MB = 1024 * 1024;
+const subir = (ruta, bytes) =>
+  admin("insert into storage.objects (bucket_id, name, metadata) values ('media', %s, %s)", [ruta, JSON.stringify({ size: bytes })]);
+const vivo = (await ja(INSERTAR, [uuid(), A, 'imagen', 'Esta se queda', `${A}/vive.webp`, null, null]))[0][0];
+await subir(`${A}/vive.webp`, 2 * MB);
+const borradaFoto = (await est(INSERTAR, [uuid(), B2, 'imagen', null, `${B2}/borrada.webp`, null, null]))[0][0];
+await subir(`${B2}/borrada.webp`, 3 * MB);
+const borradoTexto = (await ja(INSERTAR, [uuid(), A, 'texto', 'Texto que fue a la papelera', null, null, null]))[0][0];
+const respuesta = (await est(INSERTAR, [uuid(), B2, 'texto', 'Le respondo a lo que borró', null, null, borradoTexto]))[0][0];
+await est('select borrar_mensaje(%s)', [borradaFoto]);
+await ja('select borrar_mensaje(%s)', [borradoTexto]);
+
+ok(await anon.falla('select espacio_usado()', [], null, 'permission denied'), 'sin sesión no se ve el espacio');
+ok(await intruso.falla('select espacio_usado()', [], null, 'no autorizado'), 'una sesión sin perfil tampoco');
+const espacio = (await ja('select espacio_usado()'))[0][0];
+ok(Number(espacio.archivos_bytes) >= 5 * MB, `cuenta lo que pesan los archivos (${(Number(espacio.archivos_bytes) / MB).toFixed(1)} MB)`);
+ok(Number(espacio.base_bytes) > 0, 'y lo que pesa la base de datos');
+ok(Number(espacio.papelera) === 2 && Number(espacio.papelera_bytes) === 3 * MB, 'y la Papelera: 2 mensajes que ocupan 3 MB');
+ok(isDeepStrictEqual((await est('select espacio_usado()'))[0][0], espacio), 'los dos ven el mismo espacio');
+
+ok(await anon.falla('select vaciar_papelera()', [], null, 'permission denied'), 'sin sesión no se puede vaciar la Papelera');
+ok(await intruso.falla('select vaciar_papelera()', [], null, 'no autorizado'), 'una sesión sin perfil tampoco');
+const rutasPapelera = (await est('select vaciar_papelera()'))[0][0];
+ok(isDeepStrictEqual(rutasPapelera, [`${B2}/borrada.webp`]), 'vaciar la Papelera devuelve solo los archivos de lo eliminado (para borrarlos)');
+ok(Number((await ja('select count(*) from mensajes where borrado'))[0][0]) === 0, 'la Papelera queda vacía, para los dos');
+ok((await ja('select id from mensajes where id = %s', [vivo])).length === 1, 'el chat NO se toca: los mensajes normales siguen ahí');
+ok((await ja('select responde_a from mensajes where id = %s', [respuesta]))[0][0] === null, 'una respuesta a algo borrado sigue en el chat (sin la cita)');
+const estadoPap = (await ja('select papelera_vaciada_en, papelera_vaciada_por from chat_estado'))[0];
+ok(estadoPap[0] !== null && estadoPap[1] === B2, 'queda registrado quién y cuándo vació la Papelera (los dos lo ven)');
+ok((await ja('delete from storage.objects where name = %s', [`${B2}/borrada.webp`])) === 1, 'ya se puede borrar el archivo de lo que estaba en la Papelera');
+ok((await est('delete from storage.objects where name = %s', [`${A}/vive.webp`])) === 0, 'pero no el de un mensaje del otro que sigue en el chat');
+
+// Limpieza a los 30 días
+const viejo = (await ja(INSERTAR, [uuid(), A, 'video', null, `${A}/viejo.mp4`, null, null]))[0][0];
+const reciente = (await est(INSERTAR, [uuid(), B2, 'texto', 'Eliminado hace poco', null, null, null]))[0][0];
+await ja('select borrar_mensaje(%s)', [viejo]);
+await est('select borrar_mensaje(%s)', [reciente]);
+await admin("update mensajes set borrado_en = now() - interval '31 days' where id = %s", [viejo]);
+await admin("update mensajes set borrado_en = now() - interval '29 days' where id = %s", [reciente]);
+ok(await anon.falla('select limpiar_papelera_vieja()', [], null, 'permission denied'), 'sin sesión no se puede limpiar');
+ok(await intruso.falla('select limpiar_papelera_vieja()', [], null, 'no autorizado'), 'una sesión sin perfil tampoco');
+const rutasViejas = (await est('select limpiar_papelera_vieja()'))[0][0];
+ok(isDeepStrictEqual(rutasViejas, [`${A}/viejo.mp4`]), 'devuelve el archivo de lo eliminado hace más de 30 días');
+ok((await ja('select id from mensajes where id = %s', [viejo])).length === 0, 'lo eliminado hace 31 días se borra de verdad');
+ok((await ja('select id from mensajes where id = %s', [reciente])).length === 1, 'lo eliminado hace 29 días sigue en la Papelera');
+ok((await ja('select id from mensajes where id = %s', [vivo])).length === 1, 'y el chat sigue intacto');
+ok(isDeepStrictEqual((await ja('select limpiar_papelera_vieja()'))[0][0], []), 'si no hay nada viejo, no borra nada');
+
 await db.exec(ESTRUCTURA);
 ok(true, '01_estructura.sql se puede correr otra vez con todo lo nuevo');
 

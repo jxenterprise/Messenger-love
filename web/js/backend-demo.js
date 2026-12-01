@@ -6,6 +6,7 @@
    "responde" sola, para que se pueda ver la app funcionando sin conectar
    nada todavía. Ningún mensaje sale del dispositivo.
    ========================================================================== */
+import { CONFIG } from './config.js';
 import { local } from './almacen.js';
 import { esEmojiDeAmor, esperar, textoRechazoPin, uuid } from './utilidades.js';
 
@@ -141,6 +142,8 @@ export class BackendDemo {
       [E, 13 * hora, { tipo: 'imagen', contenido: 'Esta salió borrosa 🙈', media_path: 'demo/atardecer.webp', media_meta: { ancho: 1200, alto: 900 }, borrado: true }],
       // Uno eliminado ANTES de que existiera la papelera: sin texto ni fecha de borrado
       [J, 30 * hora, { borrado: true, deAntes: true }],
+      // Uno eliminado hace 40 días: ya pasó el plazo de la Papelera (se borra solo, no se ve en ningún lado)
+      [E, 40 * 24 * hora, { contenido: 'Esto ya se borró solo a los 30 días', borrado: true }],
     ];
 
     const porClave = {};
@@ -191,6 +194,47 @@ export class BackendDemo {
 
   async estadoChat() {
     return { vaciadoEn: this.vaciadoEn ?? null, vaciadoPor: this.vaciadoPor ?? null };
+  }
+
+  /* ---------- Papelera y espacio (v1.17) ---------- */
+  /** Vaciar la Papelera para los dos (en la vista previa dura hasta recargar). */
+  async vaciarPapelera() {
+    await esperar(300);
+    const antes = this.mensajes.length;
+    this.mensajes = this.mensajes.filter((m) => !m.borrado);
+    this.papeleraVaciadaEn = ahoraIso();
+    this.papeleraVaciadaPor = this.usuario?.id ?? null;
+    return antes - this.mensajes.length;
+  }
+
+  async limpiarPapeleraVieja() {
+    const limite = Date.now() - CONFIG.DIAS_PAPELERA * 86400000;
+    const antes = this.mensajes.length;
+    this.mensajes = this.mensajes.filter((m) => !m.borrado || (m.borrado_en && Date.parse(m.borrado_en) >= limite));
+    return antes - this.mensajes.length;
+  }
+
+  async estadoPapelera() {
+    return { vaciadaEn: this.papeleraVaciadaEn ?? null, vaciadaPor: this.papeleraVaciadaPor ?? null };
+  }
+
+  /**
+   * Espacio de mentira: 2,5 MB por foto/video/audio y 3 MB de mensajes.
+   * Para probar el aviso del 80 %: localStorage "eyj:demo:espacio-mb" = 900.
+   */
+  async espacioUsado() {
+    const MB = 1024 * 1024;
+    const conArchivo = this.mensajes.filter((m) => m.media_path);
+    const limite = Date.now() - CONFIG.DIAS_PAPELERA * 86400000;
+    const enPapelera = this.mensajes.filter((m) => m.borrado && m.borrado_en && Date.parse(m.borrado_en) >= limite);
+    const forzado = Number(local.leer('demo:espacio-mb', 0)) || 0;
+    return {
+      archivosBytes: forzado ? forzado * MB : conArchivo.length * 2.5 * MB,
+      archivos: conArchivo.length,
+      baseBytes: 3 * MB,
+      papelera: enPapelera.length,
+      papeleraBytes: enPapelera.filter((m) => m.media_path).length * 2.5 * MB,
+    };
   }
 
   async latido(enApp) {

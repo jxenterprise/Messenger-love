@@ -312,19 +312,59 @@ export class BackendSupabase {
    */
   async vaciarChat({ conservar = [] } = {}) {
     const rutas = revisar(await this.sb.rpc('vaciar_chat')) || [];
-    for (let i = 0; i < rutas.length; i += 100) {
-      try {
-        await this.sb.storage.from('media').remove(rutas.slice(i, i + 100));
-      } catch {
-        /* si alguno falla, solo queda un archivo huérfano */
-      }
-    }
-    for (const ruta of rutas) this.cacheUrls.delete(ruta);
+    await this._borrarArchivos(rutas);
     try {
       await limpiarDeposito(this.sb, { conservar });
     } catch (error) {
       console.warn('La limpieza a fondo no se pudo terminar (se repite la próxima vez):', error);
     }
+  }
+
+  /** Borra del depósito los archivos de mensajes que ya no existen (en tandas de 100). */
+  async _borrarArchivos(rutas) {
+    for (let i = 0; i < rutas.length; i += 100) {
+      try {
+        await this.sb.storage.from('media').remove(rutas.slice(i, i + 100));
+      } catch {
+        /* si alguno falla, queda suelto: lo recoge la limpieza a fondo al vaciar el chat */
+      }
+    }
+    for (const ruta of rutas) this.cacheUrls.delete(ruta);
+  }
+
+  /**
+   * Vacía la Papelera PARA LOS DOS (v1.17): borra de verdad lo eliminado y
+   * sus archivos, sin tocar el chat. Queda registrado quién y cuándo.
+   */
+  async vaciarPapelera() {
+    const rutas = revisar(await this.sb.rpc('vaciar_papelera')) || [];
+    await this._borrarArchivos(rutas);
+    return rutas.length;
+  }
+
+  /** Borra lo que lleva más de 30 días en la Papelera (la app lo pide una vez al día). */
+  async limpiarPapeleraVieja() {
+    const rutas = revisar(await this.sb.rpc('limpiar_papelera_vieja')) || [];
+    await this._borrarArchivos(rutas);
+    return rutas.length;
+  }
+
+  /** Cuánto espacio usan: {archivosBytes, archivos, baseBytes, papelera, papeleraBytes}. */
+  async espacioUsado() {
+    const d = revisar(await this.sb.rpc('espacio_usado')) || {};
+    return {
+      archivosBytes: Number(d.archivos_bytes) || 0,
+      archivos: Number(d.archivos) || 0,
+      baseBytes: Number(d.base_bytes) || 0,
+      papelera: Number(d.papelera) || 0,
+      papeleraBytes: Number(d.papelera_bytes) || 0,
+    };
+  }
+
+  /** Quién y cuándo vació la Papelera por última vez ({vaciadaEn, vaciadaPor} o nulls). */
+  async estadoPapelera() {
+    const fila = revisar(await this.sb.from('chat_estado').select('papelera_vaciada_en, papelera_vaciada_por').maybeSingle());
+    return { vaciadaEn: fila?.papelera_vaciada_en ?? null, vaciadaPor: fila?.papelera_vaciada_por ?? null };
   }
 
   /** Cuándo y quién vació el chat por última vez ({vaciadoEn, vaciadoPor} o nulls). */
@@ -393,6 +433,7 @@ export class BackendSupabase {
     // Si el otro vacía el chat, este celular se entera al instante
     canal.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_estado' }, (p) => {
       if (p.new?.vaciado_en) this.cb.onChatVaciado?.(p.new.vaciado_en, p.new.vaciado_por);
+      if (p.new?.papelera_vaciada_en) this.cb.onPapeleraVaciada?.(p.new.papelera_vaciada_en);
     });
     if (privado) {
       canal.on('presence', { event: 'sync' }, () => this.cb.onPresencia?.(Object.keys(canal.presenceState())));

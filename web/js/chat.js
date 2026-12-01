@@ -9,6 +9,7 @@
    · Gestos: mantener presionado = menú, deslizar a la derecha = responder,
      doble toque = ❤️.
    ========================================================================== */
+import { CONFIG } from './config.js';
 import { icono } from './iconos.js';
 import { kv, local } from './almacen.js';
 import { comprimirImagen, datosDeVideo, extensionVideo, GrabadoraSimulada, GrabadoraVoz, MAX_BYTES_VIDEO, MAX_SEGUNDOS_VIDEO } from './media.js';
@@ -100,6 +101,19 @@ function calcularCorte() {
 /** ¿Este mensaje quedó antes del corte (no se muestra)? */
 const quedoOculto = (f) => !!estado.corte && !!f?.creado_en && fechaMs(f.creado_en) <= estado.corte;
 
+/**
+ * ¿Mensaje eliminado que ya salió de la Papelera? (la vaciaron, pasaron 30
+ * días, o es de antes de que existiera la Papelera). Ya no existe en la nube,
+ * así que tampoco se muestra el aviso "Se eliminó este mensaje".
+ */
+function salioDeLaPapelera(f) {
+  if (!f?.borrado) return false;
+  const eliminado = fechaMs(f.borrado_en);
+  if (!eliminado) return true;
+  if (Date.now() - eliminado > CONFIG.DIAS_PAPELERA * 86400000) return true;
+  return eliminado <= fechaMs(local.leer(`papelera-vaciada:${ctx.yo}`, ''));
+}
+
 function nombreDe(id) {
   if (id === ctx.yo) return ctx.perfiles.get(id)?.nombre || 'Tú';
   return ctx.perfiles.get(id)?.nombre || 'Tu amor';
@@ -186,6 +200,7 @@ export async function abrirChat() {
     onPresencia: alCambiarPresencia,
     onEscribiendo: alEscribirPareja,
     onChatVaciado: (vaciadoEn, vaciadoPor) => aplicarVaciado(vaciadoEn, vaciadoPor),
+    onPapeleraVaciada: (vaciadaEn) => aplicarPapeleraVaciada(vaciadaEn),
     onEstado: (s) => {
       if (s === 'SUBSCRIBED') sincronizar();
     },
@@ -256,7 +271,7 @@ async function cargarInicial() {
 /** Guarda un mensaje del servidor en memoria, sin tocar la pantalla. */
 function aplicarSilencioso(fila) {
   if (!fila?.client_id) return null;
-  if (quedoOculto(fila)) {
+  if (quedoOculto(fila) || salioDeLaPapelera(fila)) {
     actualizarUltimaSync(fila.actualizado_en); // no se muestra, pero ya se revisó: no volver a pedirlo
     return null;
   }
@@ -363,7 +378,7 @@ async function cargarAntiguos() {
    ========================================================================== */
 function alRecibirMensaje(fila, { desdeSync = false } = {}) {
   if (!estado.abierto || !fila?.client_id) return;
-  if (quedoOculto(fila)) {
+  if (quedoOculto(fila) || salioDeLaPapelera(fila)) {
     actualizarUltimaSync(fila.actualizado_en); // vaciado (para los dos o solo para mí): no se muestra
     return;
   }
@@ -1780,7 +1795,7 @@ async function borrarMensaje(cid) {
   if (!m?.id) return;
   const si = await confirmar({
     titulo: '¿Eliminar para los dos?',
-    texto: 'Desaparece del chat de los dos, pero queda guardado en la Papelera, que ustedes dos pueden abrir desde el menú.',
+    texto: `Desaparece del chat de los dos, pero queda ${CONFIG.DIAS_PAPELERA} días en la Papelera, que ustedes dos pueden abrir desde el menú. Después se borra solo.`,
     aceptar: 'Eliminar',
     peligro: true,
   });
@@ -1999,7 +2014,7 @@ function abrirBorrarMensajes() {
   const { capa, cerrar } = hoja(
     `<h2>Borrar mensajes</h2>
     <ol class="pasos">
-      <li><span><strong>Uno solo:</strong> ${gesto} un mensaje tuyo y toca <strong>Eliminar para los dos</strong>. Sale del chat y queda en la <strong>Papelera</strong>, que ven los dos.</span></li>
+      <li><span><strong>Uno solo:</strong> ${gesto} un mensaje tuyo y toca <strong>Eliminar para los dos</strong>. Sale del chat y queda ${CONFIG.DIAS_PAPELERA} días en la <strong>Papelera</strong>, que ven los dos (desde ahí también se puede vaciar).</span></li>
       <li><span><strong>Vaciar solo para mí:</strong> el chat queda vacío en tu celular. ${escaparHtml(pareja)} lo sigue viendo y todo queda guardado.</span></li>
       <li><span><strong>Vaciar para los dos:</strong> se borran todos los mensajes, fotos, videos y notas de voz de los dos celulares y de la nube, y también la Papelera. No queda nada guardado y no se puede deshacer.</span></li>
     </ol>
@@ -2111,9 +2126,47 @@ async function vaciarChat() {
   }
 }
 
+/**
+ * La Papelera se vació (aquí o en el otro celular): lo eliminado hasta esa
+ * hora ya no existe, así que se quitan sus avisos "Se eliminó este mensaje".
+ * @param {string} [vaciadaEn] hora del servidor
+ */
+export function aplicarPapeleraVaciada(vaciadaEn) {
+  if (!ctx?.yo || !fechaMs(vaciadaEn)) return;
+  const clave = `papelera-vaciada:${ctx.yo}`;
+  if (fechaMs(vaciadaEn) > fechaMs(local.leer(clave, ''))) local.guardar(clave, vaciadaEn);
+  quitarSalidosDeLaPapelera();
+}
+
+/** Quita de la pantalla y de lo guardado lo eliminado que ya salió de la Papelera. */
+export function quitarSalidosDeLaPapelera() {
+  if (!estado.abierto) return 0;
+  let quitados = 0;
+  for (const [cid, m] of estado.mensajes) {
+    if (m.id && salioDeLaPapelera(m)) {
+      estado.mensajes.delete(cid);
+      if (m.id) estado.porId.delete(m.id);
+      quitados++;
+    }
+  }
+  if (!quitados) return 0;
+  if (estado.respondiendoA || estado.editando) cancelarContexto();
+  reconstruirOrden();
+  renderizarTodo({ mantenerPosicion: !estaAbajo() });
+  actualizarInicioChat();
+  actualizarFranjas();
+  guardarCacheRetrasado();
+  return quitados;
+}
+
 /** Pregunta al servidor si el chat se vació (por si este celular no estaba conectado). */
 async function revisarVaciado() {
   if (!estado.abierto) return;
+  // La Papelera también (si Supabase todavía no tiene la v1.17, no pasa nada)
+  ctx.backend
+    .estadoPapelera?.()
+    .then(({ vaciadaEn }) => (vaciadaEn ? aplicarPapeleraVaciada(vaciadaEn) : quitarSalidosDeLaPapelera()))
+    .catch(() => quitarSalidosDeLaPapelera());
   try {
     const { vaciadoEn, vaciadoPor } = await ctx.backend.estadoChat();
     if (vaciadoEn) aplicarVaciado(vaciadoEn, vaciadoPor);

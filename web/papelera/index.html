@@ -74,16 +74,19 @@
       <section id="estado-vacio" class="papelera-aviso" hidden>
         <div class="icono-grande" data-icono="historial" aria-hidden="true"></div>
         <h2>No hay nada eliminado</h2>
-        <p>Cuando alguno de los dos elimine un mensaje del chat, aquí va a quedar guardado con la fecha y lo que decía.</p>
+        <p>Cuando alguno de los dos elimine un mensaje del chat, aquí va a quedar guardado 30 días con la fecha y lo que decía. Después se borra solo.</p>
+        <p class="papelera-vaciada" id="vaciada-por" hidden></p>
         <a class="boton" href="/">Volver al chat</a>
       </section>
 
       <!-- La lista -->
       <section id="estado-lista" hidden>
         <p class="papelera-nota">
-          Aquí queda lo que cualquiera de los dos eliminó del chat. <strong>Los dos ven lo mismo.</strong>
-          Para que no quede nada, usen <em>Vaciar todo el chat</em> en el menú del chat.
+          Aquí queda lo que cualquiera de los dos eliminó del chat, <strong>por <span data-dias>30</span> días</strong>; después se borra solo.
+          <strong>Los dos ven lo mismo.</strong>
         </p>
+        <button class="boton peligro ancho" type="button" id="vaciar-papelera" data-icono="basura">Vaciar la Papelera</button>
+        <p class="papelera-vaciada" id="vaciada-por-lista" hidden></p>
         <!-- Qué ver: todo, solo textos, solo fotos o solo notas de voz -->
         <div class="segmentos" role="group" aria-label="Qué ver" id="filtros-tipo"></div>
         <!-- De quién: los dos, los míos o los de la pareja -->
