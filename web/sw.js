@@ -7,7 +7,7 @@
    ✏️ Cada vez que cambies archivos de la app, sube el número de VERSION:
       así todos los celulares reciben la versión nueva.
    ========================================================================== */
-const VERSION = 'eyj-v1.15';
+const VERSION = 'eyj-v1.16';
 const CACHE_APP = `${VERSION}-app`;
 const CACHE_MEDIA = 'eyj-media-v1';
 const MAX_FOTOS = 400;
@@ -27,6 +27,7 @@ const ARCHIVOS_APP = [
   'js/candado.js',
   'js/media.js',
   'js/camara.js',
+  'js/limpieza.js',
   'js/notificaciones.js',
   'js/interfaz.js',
   'js/utilidades.js',

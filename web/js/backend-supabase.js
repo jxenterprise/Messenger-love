@@ -11,6 +11,7 @@
 import { CONFIG } from './config.js';
 import { kv } from './almacen.js';
 import { esErrorDeRed, textoRechazoPin } from './utilidades.js';
+import { limpiarDeposito } from './limpieza.js';
 
 const CLAVE_SESION = 'eyj-sesion';
 const TEMA_CANAL = 'pareja-eyj';
@@ -303,10 +304,13 @@ export class BackendSupabase {
   }
 
   /**
-   * Vacía el chat PARA LOS DOS: borra todos los mensajes y después sus fotos y
-   * notas de voz del depósito (las del otro también: ya nadie las usa).
+   * Vacía el chat PARA LOS DOS: borra todos los mensajes (la Papelera también)
+   * y después sus fotos, videos y notas de voz del depósito (las del otro
+   * también: ya nadie las usa). Al final, limpieza a fondo: cualquier archivo
+   * que haya quedado suelto (limpieza.js). Así el almacenamiento vuelve a 0.
+   * @param {{ conservar?: string[] }} [opciones] rutas de la bandeja de este celular
    */
-  async vaciarChat() {
+  async vaciarChat({ conservar = [] } = {}) {
     const rutas = revisar(await this.sb.rpc('vaciar_chat')) || [];
     for (let i = 0; i < rutas.length; i += 100) {
       try {
@@ -316,6 +320,11 @@ export class BackendSupabase {
       }
     }
     for (const ruta of rutas) this.cacheUrls.delete(ruta);
+    try {
+      await limpiarDeposito(this.sb, { conservar });
+    } catch (error) {
+      console.warn('La limpieza a fondo no se pudo terminar (se repite la próxima vez):', error);
+    }
   }
 
   /** Cuándo y quién vació el chat por última vez ({vaciadoEn, vaciadoPor} o nulls). */

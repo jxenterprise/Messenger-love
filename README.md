@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 9:45 p. m., hora de Colombia) · versión v1.15:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app** (tocar = foto, mantener = video de hasta 1 minuto), notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos), y **la foto de ustedes** como ícono de la app, logo de todas las pantallas y foto de perfil. ✅ **Supabase al día (1 dic, ~10:30 p. m.):** `01_estructura.sql` y `04_nombres.sql` ejecutados, `enviar-push` republicada, los dos celulares en v1.15. No queda nada pendiente. Ver [Novedades](#novedades).
+> 📍 **Estado actual (martes 1 de diciembre de 2026, 5:30 p. m., hora de Colombia) · versión v1.16:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app** (tocar = foto, mantener = video de hasta 1 minuto), notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos), **la foto de ustedes** como ícono, logo y foto de perfil, y **"Vaciar para los dos" deja el almacenamiento en 0** (borra también los archivos que hubieran quedado sueltos). ✅ **Supabase al día (1 dic, ~5:10 p. m.):** `01_estructura.sql` y `04_nombres.sql` ejecutados, `enviar-push` republicada, los dos celulares actualizados. No queda nada pendiente (la v1.16 no necesita SQL nuevo). Ver [Novedades](#novedades).
 
 ---
 
@@ -223,7 +223,7 @@ Cuando todo funcione: Supabase → **Realtime** → **Settings** → apaga **All
 - **Borrar mensajes** (menú ⋮ → *Borrar mensajes*), tres opciones:
   - **Uno solo:** mantén presionado tu mensaje → *Eliminar para los dos*.
   - **Vaciar solo para mí:** el chat queda vacío en tu celular (y en tus otros dispositivos), pero tu pareja lo sigue viendo y nada se borra de la nube.
-  - **Vaciar para los dos:** con doble confirmación. Se borran los mensajes, fotos y notas de voz de la nube y desaparecen de los dos celulares (también se vacía la Papelera). No se puede deshacer.
+  - **Vaciar para los dos:** con doble confirmación. Se borran los mensajes, fotos, videos y notas de voz de la nube y desaparecen de los dos celulares (también se vacía la Papelera). Además hace una **limpieza a fondo** del depósito: borra cualquier archivo que hubiera quedado suelto (un envío que se cortó, una foto de perfil vieja…). El almacenamiento vuelve a 0, salvo las fotos de perfil que están en uso. No se puede deshacer.
 - **Papelera** (menú ⋮ → *Papelera*): lo que cualquiera de los dos elimine del chat queda guardado ahí, con quién lo escribió, qué día lo envió, qué día lo eliminó y qué decía. **La ven los dos por igual.**
 - **Nada se reinicia:** tema, fondo, sonido, bloqueo, velocidad de los audios y notificaciones quedan guardados en la base de datos. Aunque cierres sesión, borres los datos o cambies de celular, al entrar todo vuelve como lo dejaste.
 - 💌 **Te extraño**: tu pareja recibe una pantalla especial con lluvia de corazones. En Android, dejando presionado el ícono aparece el atajo "Enviar un Te extraño".
@@ -260,7 +260,7 @@ Cuando alguno elimina un mensaje con **Eliminar para los dos**, desaparece del c
 - **Solo lo eliminado desde el 10 de noviembre de 2026** (v1.9). Antes, "eliminar para los dos" destruía el texto en el momento, así que de esos mensajes no queda nada que mostrar y la Papelera no los incluye (en el chat siguen saliendo como "Se eliminó este mensaje"). Supabase gratis no guarda copias de seguridad, así que tampoco se pueden recuperar de otra forma.
 - **Es de los dos.** Los dos entran igual y ven exactamente lo mismo: no es una página de uno solo para mirar lo del otro a escondidas. Por eso el chat lo avisa al eliminar ("queda guardado en la Papelera") y lo dice también en Ajustes. Así nadie borra algo creyendo que desapareció cuando no es cierto.
 - **Protegida igual que el chat:** necesita la sesión de una de las 2 cuentas (la base de datos no se la muestra a nadie más) y, si el dispositivo tiene PIN, lo pide antes de abrir.
-- **Para que no quede nada** está **Vaciar todo el chat** (menú ⋮ → *Borrar mensajes*): eso sí borra de verdad los mensajes, las fotos y las notas de voz, y deja la Papelera vacía.
+- **Para que no quede nada** está **Vaciar todo el chat** (menú ⋮ → *Borrar mensajes*): eso sí borra de verdad los mensajes, las fotos, los videos y las notas de voz, deja la Papelera vacía y limpia el depósito de archivos (el almacenamiento vuelve a 0).
 
 ## Privacidad: qué protege y qué no
 
@@ -365,19 +365,27 @@ Desde la v1.13 el ícono es **la foto de los dos con un corazón ❤️** (las c
 
 Numeración: **v1.0, v1.1, v1.2 … hasta v1.50; después v2.0**. Las primeras versiones tenían otro número; aquí van con los dos.
 
-**v1.15 · martes 1 de diciembre de 2026, 9:45 p. m. — Revisión final de la cámara**
+**v1.16 · martes 1 de diciembre de 2026, 5:30 p. m. — Vaciar deja el almacenamiento en 0**
+- **"Vaciar para los dos" ahora hace limpieza a fondo:** además de borrar los mensajes (con la Papelera) y sus fotos, videos y notas de voz, revisa todo el depósito de archivos de Supabase y borra lo que haya quedado suelto: un envío que se cortó a mitad, un borrado que falló por la señal, fotos de perfil viejas. Así el almacenamiento vuelve a 0 (solo quedan las fotos de perfil actuales).
+- Por seguridad no toca lo subido en la última hora (por si el otro está enviando algo justo en ese momento) ni lo que este celular tiene pendiente por enviar; eso se limpia la próxima vez que se vacíe.
+- "Eliminar para los dos" (de a un mensaje) **sigue igual**: el mensaje queda en la Papelera con su foto o video.
+- Los textos de *Borrar mensajes* ahora mencionan los videos y que no queda nada guardado.
+- Nueva prueba automática `prueba_limpieza.mjs`. No hace falta ejecutar SQL nuevo.
+- Corrección de la documentación: las horas del 1 de diciembre estaban anotadas 5 horas adelantadas (como si fueran de la noche); ya quedaron en hora de Colombia.
+
+**v1.15 · martes 1 de diciembre de 2026, 4:45 p. m. — Revisión final de la cámara**
 - Arreglado: si se tocaba el corazón de la cámara dos veces muy rápido, se podían tomar **dos fotos** y abrir dos vistas previas. Ahora se toma una sola.
 - Arreglado: si se tocaba "cambiar de cámara" dos veces seguidas, podía quedar **una cámara encendida por detrás** (gasta batería y deja la luz prendida). Ahora cambia de a una vez, y mientras cambia no se puede disparar.
 - Revisión de todo lo publicado: los 39 archivos de la app responden bien, y la seguridad de la página deja usar la cámara, el micrófono y los videos (y nada más).
 
-**v1.14 · martes 1 de diciembre de 2026, 7:15 p. m. — La foto de los dos en todas partes**
+**v1.14 · martes 1 de diciembre de 2026, 2:15 p. m. — La foto de los dos en todas partes**
 - El logo "EJ" (el corazón blanco con las letras) se cambió por **la foto de los dos** en **todas** las pantallas donde salía: la de carga (la que late al abrir la app), la de entrada ("¿Quién eres?"), la de "Casi listo" y la página de error 404. También la **pestaña del navegador** en el computador.
 - **Al instalar la app** ya salía la foto desde la v1.13: el aviso de instalar de Android, la pantalla de bienvenida al abrirla y el ícono en el celular usan el ícono nuevo; en el iPhone, "Agregar a pantalla de inicio" muestra la foto.
 - Archivos nuevos: `web/img/Juntos/Logo_Estrellita_y_Jampier.webp` (el logo, 12 KB) y `web/img/favicon-pareja-48.png` (la pestaña). Se borraron `favicon.svg` y `favicon-48.png`. Los arma el mismo `npm run iconos`.
 - **Cámara más firme:** si al abrirla la cámara está ocupada (se acaba de cerrar u otra app la soltó hace un instante), la app reintenta sola unas veces antes de rendirse; si la imagen se corta mientras está abierta (entra una llamada, por ejemplo), la vuelve a pedir; y no deja tomar una foto hasta que llegue imagen de verdad (así nunca se envía una foto en blanco).
 - Lo único que sigue siendo dibujo es el iconito blanco pequeño de las notificaciones de Android (tiene que ser una silueta de un solo color: Android no deja poner fotos ahí).
 
-**v1.13 · martes 1 de diciembre de 2026, 6:55 p. m. — Cámara con videos, fotos HD e ícono con su foto**
+**v1.13 · martes 1 de diciembre de 2026, 1:45 p. m. — Cámara con videos, fotos HD e ícono con su foto**
 - **Ícono nuevo:** la foto de los dos, recortada a sus caras, con un corazón ❤️ en el pecho. Hay versión para Android (se adapta a la forma del celular), iPhone y computador. Ver [El ícono de la app](#el-ícono-de-la-app-en-los-celulares) para que aparezca en los celulares que ya la tienen.
 - **Foto de perfil de los dos:** si alguno no ha puesto foto propia, sale la de ustedes (en el chat, en Ajustes, en el PIN y en la Papelera). Cada uno la puede cambiar en Ajustes.
 - **Cámara propia de la app** (como WhatsApp, con su diseño): **tocar** el corazón = foto; **mantener** = video de hasta **1 minuto** en 720p, con un **anillo de corazones** que se llena, el tiempo arriba y el borde rojo mientras graba. Botón para la cámara de adelante y para la galería. Si no hay permiso, se abre la cámara normal del celular.
