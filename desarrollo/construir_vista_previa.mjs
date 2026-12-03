@@ -52,6 +52,7 @@ ${cuerpo}
 <script>window.__VISTA_PREVIA__ = true; window.__ACTIVOS_DEMO__ = ${JSON.stringify(activos)};</script>
 <script>${temaInicial}</script>
 <script>${js}</script>
+<script>${leer('js/credito-jx.js').toString('utf8')}</script>
 `;
 
 mkdirSync(dirname(salida), { recursive: true });

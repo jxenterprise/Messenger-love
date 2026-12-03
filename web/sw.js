@@ -7,7 +7,7 @@
    ✏️ Cada vez que cambies archivos de la app, sube el número de VERSION:
       así todos los celulares reciben la versión nueva.
    ========================================================================== */
-const VERSION = 'eyj-v1.17';
+const VERSION = 'eyj-v1.18';
 const CACHE_APP = `${VERSION}-app`;
 const CACHE_MEDIA = 'eyj-media-v1';
 const MAX_FOTOS = 400;
@@ -45,9 +45,9 @@ const ARCHIVOS_APP = [
   'img/badge-96.png',
 ];
 
-// Páginas aparte (la Papelera). Se guardan para abrirlas sin señal, pero si
+// Páginas aparte (la Papelera) y el crédito de JX Enterprise. Se guardan para abrirlas sin señal, pero si
 // alguna fallara, la app principal se instala igual: no es parte del chat.
-const ARCHIVOS_EXTRA = ['papelera/', 'papelera/papelera.css', 'papelera/papelera.js'];
+const ARCHIVOS_EXTRA = ['papelera/', 'papelera/papelera.css', 'papelera/papelera.js', 'js/credito-jx.js'];
 
 /* ---------- Instalar y activar ---------- */
 self.addEventListener('install', (evento) => {

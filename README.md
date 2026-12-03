@@ -6,7 +6,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 
 > Tiempo total la primera vez: unos 40 minutos, con calma. Haz los pasos en orden y no te saltes ninguno.
 
-> 📍 **Estado actual (martes 1 de diciembre de 2026, 6:10 p. m., hora de Colombia) · versión v1.17:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app**, notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos, guarda 30 días y se puede vaciar), **Ajustes → Espacio** con cuánto usan ("Usan 120 MB de 1 GB 💾") y un **aviso cuando llegan al 80 %**, y **la foto de ustedes** como ícono, logo y foto de perfil. ✅ **Supabase al día (1 dic, ~6:20 p. m.):** el SQL de la v1.17 ya está ejecutado. No queda nada pendiente. Ver [Novedades](#novedades).
+> 📍 **Estado actual (miércoles 2 de diciembre de 2026, 11:20 p. m., hora de Colombia) · versión v1.18:** la app está **conectada a Supabase**, publicada en Cloudflare y **funcionando entre los dos**. Trae: entrar con "Soy Jampier / Soy Estrellita" + PIN, mensajes al instante, **fotos en HD y videos** con la **cámara propia de la app**, notas de voz, "Te extraño", avisos, la **Papelera** (que ven los dos, guarda 30 días y se puede vaciar), **Ajustes → Espacio** con cuánto usan ("Usan 120 MB de 1 GB 💾") y un **aviso cuando llegan al 80 %**, y **la foto de ustedes** como ícono, logo y foto de perfil. ✅ **Supabase al día (1 dic, ~6:20 p. m.):** el SQL de la v1.17 ya está ejecutado. La v1.18 agrega el **crédito de JX Enterprise** y no necesita SQL. No queda nada pendiente. Ver [Novedades](#novedades).
 
 ---
 
@@ -19,6 +19,7 @@ Todo funciona con planes **gratis**: Supabase (la base de datos y el tiempo real
 | `web/img/Juntos/` | Su foto especial (`Estrellita_y_Jampier.webp`) y la imagen que sale al **compartir el enlace** (`Estrellita_y_Jampier_redes.jpg`, 1200 × 630). Ver [Compartir el enlace](#compartir-el-enlace-la-vista-previa-con-su-foto). |
 | `web/robots.txt` | Deja fuera a los buscadores (chat privado), pero deja entrar a los robots que arman la vista previa al compartir (WhatsApp, Telegram, Facebook, X…). |
 | `web/js/camara.js` | La **cámara propia** de la app: tocar = foto, mantener presionado = video, con el diseño de corazones. |
+| `web/js/credito-jx.js` | Pausa el brillo del crédito "Diseño y desarrollo: JX Enterprise" cuando no está en pantalla (la animación está en `web/css/styles.css`, sección 12). |
 | `web/img/icono-pareja-*.png` | El **ícono de la app** instalada: la foto de los dos con un corazón (lo arma `npm run iconos` en `desarrollo`). |
 | `supabase/04_nombres.sql` | ✏️ Los nombres que se ven en el chat: Estrellita = "Mi Esposita🥰💞" (lo ve Jampier) y Jampier = "Mi Esposito🥰💞" (lo ve Estrellita). |
 | `web/papelera/` | La **Papelera**: la página aparte (`/papelera`) con los mensajes que eliminaron del chat. Ver [La Papelera](#la-papelera-los-mensajes-eliminados). |
@@ -366,6 +367,13 @@ Desde la v1.13 el ícono es **la foto de los dos con un corazón ❤️** (las c
 ## Novedades
 
 Numeración: **v1.0, v1.1, v1.2 … hasta v1.50; después v2.0**. Las primeras versiones tenían otro número; aquí van con los dos.
+
+**v1.18 · miércoles 2 de diciembre de 2026, 11:20 p. m. — Crédito de JX Enterprise**
+- **"Diseño y desarrollo: JX Enterprise 💼"** al final de la entrada, "Casi listo", Ajustes, la Papelera y la página 404. **Dentro del chat no sale.** "JX Enterprise" y el maletín son un enlace a https://jx-enterprise.pages.dev/ (pestaña nueva).
+- **Siempre en el dorado JX**, en tema claro y oscuro. Un brillo cruza las letras de ida y de vuelta cada 10 segundos, y el maletín se mece justo cuando el brillo le pasa por encima. Las letras nunca se mueven. Con el mouse o el teclado encima va más rápido (4 s).
+- En tema claro el dorado lleva un contorno finísimo para que se lea bien.
+- Se pausa cuando no está en pantalla (ahorra batería) y queda quieto si el celular tiene "reducir movimiento".
+- Prueba nueva `prueba_credito.mjs` (58). No hace falta ejecutar SQL.
 
 **v1.17 · martes 1 de diciembre de 2026, 6:10 p. m. — Espacio, vaciar la Papelera y Papelera de 30 días**
 - **Ajustes → Espacio:** cuánto usan en fotos, videos y notas de voz ("Usan 120 MB de 1 GB 💾 (12 %)") y en mensajes (de 500 MB), con un medidor lila que se pone rojo desde el 80 %.

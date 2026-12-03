@@ -1217,6 +1217,7 @@ function abrirAjustes(irA = '') {
         </section>
 
         <p class="pie-ajustes">Versión ${escaparHtml(CONFIG.VERSION)}${MODO_DEMO ? ' · modo demo' : ''}<span class="firma">Estrellita y Jampier ❤️</span></p>
+        ${document.querySelector('.credito-jx')?.outerHTML ?? ''}
       </div>
     </section>`);
 
@@ -1224,6 +1225,7 @@ function abrirAjustes(irA = '') {
   ctx.alAbrirPanel();
   chat.pintarAvatar(panel.querySelector('#avatar-ajustes'), yo);
   pintarEspacio(panel);
+  window.vigilarCreditoJX?.(panel.querySelector('.credito-jx')); // copia del crédito de la entrada
   if (irA === 'espacio') setTimeout(() => panel.querySelector('#seccion-espacio')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
 
   // Nombre

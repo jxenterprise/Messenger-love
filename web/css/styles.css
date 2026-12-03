@@ -13,6 +13,7 @@
      9. Hojas, diálogos, visor de fotos, ajustes, búsqueda
     10. Efectos: Te extraño, lluvia de corazones, animaciones
     11. Escritorio y accesibilidad
+    12. Crédito "Diseño y desarrollo: JX Enterprise"
    ========================================================================== */
 
 /* ---------- 1. Tipografías ---------- */
@@ -73,6 +74,13 @@
   --patron: rgba(150, 110, 200, 0.16);
   --peligro: #B8344A;
   --peligro-suave: #FBE7EA;
+  /* Crédito JX Enterprise sobre fondo claro: destello dorado muy claro y un
+     contorno finísimo para que el dorado se lea */
+  --credito-texto-1: var(--tinta-suave);
+  --credito-texto-2: var(--tinta-suave);
+  --credito-destello: #F0D789;
+  --credito-contorno: #4A3302;
+  --credito-luz: brightness(1.15) saturate(1);
   --exito: #2E8A66;
   --aviso-fondo: #FFF2DC;
   --aviso-tinta: #7A4E12;
@@ -137,6 +145,11 @@
     --patron: rgba(239, 125, 135, 0.11);
     --peligro: #FF7A88;
     --peligro-suave: #3A1A20;
+    --credito-texto-1: #F0F0F2;
+    --credito-texto-2: #A3A3AA;
+    --credito-destello: #FFFFFF;
+    --credito-contorno: transparent;
+    --credito-luz: brightness(1.25) saturate(0.6);
     --exito: #5CC9A0;
     --aviso-fondo: #33260F;
     --aviso-tinta: #F4CE8E;
@@ -182,6 +195,11 @@
   --patron: rgba(239, 125, 135, 0.11);
   --peligro: #FF7A88;
   --peligro-suave: #3A1A20;
+  --credito-texto-1: #F0F0F2;
+  --credito-texto-2: #A3A3AA;
+  --credito-destello: #FFFFFF;
+  --credito-contorno: transparent;
+  --credito-luz: brightness(1.25) saturate(0.6);
   --exito: #5CC9A0;
   --aviso-fondo: #33260F;
   --aviso-tinta: #F4CE8E;
@@ -2997,5 +3015,123 @@ button.opcion:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- 12. Crédito "Diseño y desarrollo: JX Enterprise" ----------
+   Va al final de la entrada, "Casi listo", Ajustes, la Papelera y la 404
+   (nunca dentro del chat). El dorado es el sello de JX y NO cambia con el tema.
+   SOLO SE MUEVE EL MALETÍN: a las letras únicamente las cruza el brillo.
+
+   Un ciclo dura 10 s (4 s con el mouse o el teclado encima):
+     0 % → 20 %   ida: el brillo va de derecha a izquierda (primero el maletín)
+     50 % → 70 %  vuelta: de izquierda a derecha (el maletín al final)
+     el resto     pausa, con el brillo fuera de las letras
+   Las dos animaciones usan el mismo ciclo: si cambia la letra o el texto,
+   ajusta los % de "credito-jx-mecer" para que coincidan con el brillo. */
+.credito-jx {
+  --jx-claro: #E8C86A;
+  --jx-oscuro: #C9A84C;
+  --jx-ciclo: 10s;
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+}
+.credito-jx-texto,
+.credito-jx-enlace,
+.credito-jx-letras {
+  display: inline-block;
+  white-space: nowrap;
+}
+.credito-jx-texto,
+.credito-jx-letras {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.credito-jx-texto {
+  background-image: linear-gradient(var(--credito-texto-1) 20%, var(--credito-texto-2) 80%);
+}
+.credito-jx-enlace {
+  padding: 4px 3px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.credito-jx-enlace:focus-visible {
+  outline: 1.5px solid var(--jx-oscuro);
+  outline-offset: 1px;
+}
+.credito-jx-enlace:hover,
+.credito-jx-enlace:focus-visible {
+  --jx-ciclo: 4s;
+}
+/* Dos capas: la franja inclinada del brillo y, debajo, el dorado JX */
+.credito-jx-letras {
+  background-image:
+    linear-gradient(105deg, transparent 44%, var(--credito-destello) 49%, var(--credito-destello) 51%, transparent 56%),
+    linear-gradient(var(--jx-claro) 20%, var(--jx-oscuro) 80%);
+  background-size: 300% 100%, 100% 100%;
+  background-position: -5% 0, 0 0;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 0.6px var(--credito-contorno)) drop-shadow(0 0 0 transparent);
+  animation: credito-jx-brillo var(--jx-ciclo) linear infinite;
+}
+.credito-jx-maletin {
+  position: relative;
+  display: inline-block;
+  width: 0.9em;
+  height: 0.8em;
+  margin-left: 0.4em; /* al mecerse no toca la última letra */
+  transform-origin: 50% 0; /* cuelga del asa */
+  filter: brightness(1) saturate(1) drop-shadow(0 0 0.6px var(--credito-contorno)) drop-shadow(0 0 0 transparent);
+  animation: credito-jx-mecer var(--jx-ciclo) ease-in-out infinite;
+}
+.credito-jx-maletin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--jx-claro), var(--jx-oscuro));
+  -webkit-mask: var(--jx-icono) center / contain no-repeat;
+  mask: var(--jx-icono) center / contain no-repeat;
+  --jx-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath fill-rule='evenodd' d='M6 4V2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2h4a2 2 0 0 1 2 2v4h-8V9H8v1H0V6a2 2 0 0 1 2-2zm2 0h4V2H8zM0 11.5h8v1.5h4v-1.5h8V16a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
+}
+.credito-jx.en-pausa .credito-jx-letras,
+.credito-jx.en-pausa .credito-jx-maletin {
+  animation-play-state: paused;
+}
+@keyframes credito-jx-brillo {
+  0%, 70%, 100% { background-position: -5% 0, 0 0; }
+  20%, 50% { background-position: 100% 0, 0 0; }
+  0%, 4%, 17%, 53%, 66%, 100% {
+    filter: drop-shadow(0 0 0.6px var(--credito-contorno)) drop-shadow(0 0 0 transparent);
+  }
+  8%, 13%, 57%, 62% {
+    filter: drop-shadow(0 0 0.6px var(--credito-contorno)) drop-shadow(0 0 3px rgba(232, 200, 106, 0.5));
+  }
+}
+@keyframes credito-jx-mecer {
+  0%, 2.7%, 11%, 63.2%, 71.5%, 100% { transform: rotate(0); }
+  /* Ida: hacia la izquierda (gira desde el asa: positivo = abajo a la izquierda) */
+  4.7% { transform: rotate(18deg); }
+  7.3% { transform: rotate(-7deg); }
+  9.3% { transform: rotate(2deg); }
+  /* Vuelta: hacia la derecha */
+  65% { transform: rotate(-18deg); }
+  67.6% { transform: rotate(7deg); }
+  69.7% { transform: rotate(-2deg); }
+  0%, 2.2%, 7.5%, 62.7%, 68%, 100% {
+    filter: brightness(1) saturate(1) drop-shadow(0 0 0.6px var(--credito-contorno)) drop-shadow(0 0 0 transparent);
+  }
+  4%, 5.4%, 64.4%, 66% {
+    filter: var(--credito-luz) drop-shadow(0 0 0.6px var(--credito-contorno)) drop-shadow(0 0 3px rgba(232, 200, 106, 0.85));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .credito-jx-letras,
+  .credito-jx-maletin {
+    animation: none;
   }
 }
